@@ -1,9 +1,9 @@
 import { usePitch } from './usePitch.js'
 import Volver from './Volver.jsx'
 
-export function Medidor({ cents }) {
-  const ok = Math.abs(cents) <= 15
-  return <div className={`meter ${ok ? 'ok' : ''}`}><i style={{ left: `${50 + cents}%` }} /></div>
+export function Medidor({ cents, margen = 15, zona }) {
+  const ok = Math.abs(cents) <= margen
+  return <div className={`meter ${ok ? 'ok' : ''} ${zona ? 'zona' : ''}`}><i style={{ left: `${50 + cents}%` }} /></div>
 }
 
 export default function Detector({ onBack }) {

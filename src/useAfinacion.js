@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 
 const VUELTA = (c) => ((((c + 600) % 1200) + 1200) % 1200) - 600
-const META = 2000 // milisegundos seguidos en la nota para lograrla
+const META = 2000 // milisegundos en la nota para lograrla
+export const MARGEN = 35 // centésimas de semitono que se aceptan como entonado
 
 // Suaviza la voz para que se vea el avance sin saltos. midi: lo que se canta; meta: semitonos desde Do
 export function useAfinacion(midi, meta) {
@@ -25,8 +26,10 @@ export function useAfinacion(midi, meta) {
       r.rumbo = cambio < -12 ? 1 : cambio > 12 ? -1 : 0
       r.marca = ahora; r.lejos = Math.abs(r.dif)
     }
-    // solo suma mientras de verdad se oye la voz
-    r.sostenido = Math.abs(r.dif) <= 25 ? Math.min(META, (r.sostenido || 0) + Math.min(dt, 60)) : 0
+    // solo suma mientras de verdad se oye la voz; si se sale, baja poco a poco en vez de borrarse
+    const paso = Math.min(dt, 60)
+    r.sostenido = Math.abs(r.dif) <= MARGEN ? Math.min(META, (r.sostenido || 0) + paso)
+      : r.sostenido >= META ? META : Math.max(0, (r.sostenido || 0) - paso / 2)
     setEstado({ dif: Math.round(r.dif), rumbo: r.rumbo, sostenido: r.sostenido / META })
   }, [midi, meta])
 

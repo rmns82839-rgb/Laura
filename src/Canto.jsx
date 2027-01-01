@@ -6,7 +6,7 @@ import { usePitch } from './usePitch.js'
 import { Medidor } from './Detector.jsx'
 import Volver from './Volver.jsx'
 import Cercania from './Cercania.jsx'
-import { useAfinacion } from './useAfinacion.js'
+import { MARGEN, useAfinacion } from './useAfinacion.js'
 
 function Practica({ r, onBack }) {
   const escala = notes(S[0], r)
@@ -17,7 +17,7 @@ function Practica({ r, onBack }) {
   const { dif, rumbo, sostenido } = useAfinacion(dato?.midi, meta.p)
   const mensaje = dif === null ? 'Canta la nota'
     : sostenido >= 1 ? '¡Lo lograste!'
-    : Math.abs(dif) <= 25 ? '¡Entonado! Sostenla'
+    : Math.abs(dif) <= MARGEN ? '¡Entonado! Sostenla'
     : dif > 0 ? 'Baja un poco la voz' : 'Sube un poco la voz'
 
   return (
@@ -31,11 +31,12 @@ function Practica({ r, onBack }) {
         <p className="mu">Estás cantando: <b>{dato?.nota ?? '—'}</b></p>
         <Cercania dif={dif} />
         <div className="extremos"><span>Lejos</span><span>En la nota</span></div>
-        <p className="rumbo" aria-live="polite">{dif === null || Math.abs(dif) <= 25 ? '' : rumbo > 0 ? '▲ Te estás acercando' : rumbo < 0 ? '▼ Te estás alejando' : ''}</p>
-        <Medidor cents={dif === null ? 0 : Math.max(-50, Math.min(50, dif))} />
+        <p className="rumbo" aria-live="polite">{dif === null || Math.abs(dif) <= MARGEN ? '' : rumbo > 0 ? '▲ Te estás acercando' : rumbo < 0 ? '▼ Te estás alejando' : ''}</p>
+        <Medidor zona margen={MARGEN} cents={dif === null ? 0 : Math.max(-50, Math.min(50, dif))} />
+        <small>Lleva la aguja a la zona verde</small>
         <p><b>{mensaje}</b></p>
         <div className="sostener"><i style={{ width: `${sostenido * 100}%` }} /></div>
-        <small>Sostén la nota 2 segundos</small>
+        <small>{sostenido >= 1 ? 'Nota completada' : sostenido > 0 ? `Sostenla: ${Math.round(sostenido * 100)} %` : 'Esta barra se llena en la zona verde'}</small>
       </div>
       <button className="main" onClick={() => play([meta.p])}>▶ Escuchar la nota</button>
       <div className="g g2" style={{ marginTop: 12 }}>
