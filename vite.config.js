@@ -9,8 +9,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['apple-touch-icon.png'],
       manifest: {
-        name: 'Oído Absoluto',
-        short_name: 'Oído',
+        name: 'Laura',
+        short_name: 'Laura',
         description: 'Notas, afinación y escalas de piano',
         lang: 'es',
         start_url: '/',
