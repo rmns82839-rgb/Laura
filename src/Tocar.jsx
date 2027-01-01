@@ -1,9 +1,10 @@
+import { useRecordado } from './useRecordado.js'
 import { useState } from 'react'
 import Piano from './Piano.jsx'
 import Volver from './Volver.jsx'
 
 export default function Tocar({ onBack, guia = [], titulo = 'Tocar el piano' }) {
-  const [octava, setOctava] = useState(0)
+  const [octava, setOctava] = useRecordado('octava', 0)
   return (
     <div className="pantalla tocar">
       <Volver onClick={onBack} titulo={titulo} />

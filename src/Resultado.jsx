@@ -1,3 +1,4 @@
+import { useRecordado } from './useRecordado.js'
 import { useEffect, useRef, useState } from 'react'
 import abcjs from 'abcjs'
 import Volver from './Volver.jsx'
@@ -6,8 +7,8 @@ import { leerAbc } from './abc.js'
 import { conNombres, descargarPdf, guardarCancion, programar } from './partituraAbc.js'
 
 export default function Resultado({ abc: inicial, malos, onBack }) {
-  const [abc, setAbc] = useState(inicial)
-  const [nombre, setNombre] = useState('')
+  const [abc, setAbc] = useRecordado('abc', inicial)
+  const [nombre, setNombre] = useRecordado('abc-nombre', '')
   const [sonando, setSonando] = useState(false)
   const [aviso, setAviso] = useState('')
   const hoja = useRef(null)

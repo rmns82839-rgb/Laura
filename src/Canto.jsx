@@ -1,3 +1,4 @@
+import { useRecordado } from './useRecordado.js'
 import { useState } from 'react'
 import { S, name, notes, roots } from './teoria.js'
 import { play } from './audio.js'
@@ -7,7 +8,7 @@ import Volver from './Volver.jsx'
 
 function Practica({ r, onBack }) {
   const escala = notes(S[0], r)
-  const [i, setI] = useState(0)
+  const [i, setI] = useRecordado('canto-paso', 0)
   const { dato, error } = usePitch()
   const meta = escala[i]
   // distancia en cents a la nota pedida, en cualquier octava
@@ -43,7 +44,7 @@ function Practica({ r, onBack }) {
 }
 
 export default function Canto({ onBack }) {
-  const [r, setR] = useState(null)
+  const [r, setR] = useRecordado('canto-tono', null)
   if (r) return <Practica r={r} onBack={() => setR(null)} />
   return (
     <>

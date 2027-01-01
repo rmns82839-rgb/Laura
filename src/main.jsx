@@ -1,3 +1,4 @@
+import { useRecordado } from './useRecordado.js'
 import { lazy, Suspense, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 const FotoAbc = lazy(() => import('./FotoAbc.jsx'))
@@ -28,7 +29,7 @@ const MENU = [
 ]
 
 function App() {
-  const [vista, setVista] = useState(null)
+  const [vista, setVista] = useRecordado('vista', null)
   const actual = MENU.find((m) => m[0] === vista)
   if (actual) {
     const Vista = actual[3]

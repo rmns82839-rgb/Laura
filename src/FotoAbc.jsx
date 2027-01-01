@@ -1,3 +1,4 @@
+import { useRecordado } from './useRecordado.js'
 import { useEffect, useRef, useState } from 'react'
 import Volver from './Volver.jsx'
 import Recorte from './Recorte.jsx'
@@ -6,17 +7,34 @@ import { aAbc, dudosos } from './omr/aAbc.js'
 
 export default function FotoAbc({ onBack }) {
   const [foto, setFoto] = useState(null) // Image cargada
-  const [leido, setLeido] = useState(null) // { abc, malos }
+  const [leido, setLeido] = useRecordado('leido', null) // { abc, malos }
   const [estado, setEstado] = useState('')
   const lector = useRef(null)
   useEffect(() => () => lector.current?.terminate(), [])
+  // copia de la foto, para no perderla al recargar
+  const [copia, setCopia] = useRecordado('foto', null)
+  useEffect(() => {
+    if (!copia || foto) return
+    const img = new Image()
+    img.onload = () => setFoto(img)
+    img.src = copia
+  }, [])
 
   const cargar = (e) => {
     const archivo = e.target.files[0]
     e.target.value = ''
     if (!archivo) return
     const img = new Image()
-    img.onload = () => { setEstado(''); setFoto(img) }
+    img.onload = () => {
+      setEstado(''); setFoto(img)
+      const f = Math.min(1, 2600 / Math.max(img.width, img.height))
+      const c = document.createElement('canvas')
+      c.width = Math.round(img.width * f); c.height = Math.round(img.height * f)
+      const x = c.getContext('2d')
+      x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height)
+      x.drawImage(img, 0, 0, c.width, c.height)
+      setCopia(c.toDataURL('image/jpeg', 0.92))
+    }
     img.onerror = () => setEstado('No pude abrir esa imagen.')
     img.src = URL.createObjectURL(archivo)
   }
@@ -51,7 +69,7 @@ export default function FotoAbc({ onBack }) {
   if (foto) {
     return (
       <Recorte foto={foto} estado={estado} ocupado={ocupado} onLeer={leer}
-        onBack={() => { lector.current?.terminate(); lector.current = null; setEstado(''); setFoto(null) }} />
+        onBack={() => { lector.current?.terminate(); lector.current = null; setEstado(''); setFoto(null); setCopia(null) }} />
     )
   }
 

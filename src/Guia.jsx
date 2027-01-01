@@ -1,3 +1,4 @@
+import { useRecordado } from './useRecordado.js'
 import { useEffect, useRef, useState } from 'react'
 import Piano from './Piano.jsx'
 import Volver from './Volver.jsx'
@@ -14,13 +15,13 @@ import { nombreFigura } from './figuras.js'
 
 // juegos: [{ nombre, pasos: [{ t: 'Do', k: [0], d: 1 }] }]
 export default function Guia({ titulo, juegos, onBack, onEditar, pulsoInicial = 80, compasInicial = 4, partitura }) {
-  const [verHoja, setVerHoja] = useState(false)
-  const [j, setJ] = useState(0)
-  const [i, setI] = useState(0)
+  const [verHoja, setVerHoja] = useRecordado(`${titulo}:hoja`, false)
+  const [j, setJ] = useRecordado(`${titulo}:juego`, 0)
+  const [i, setI] = useRecordado(`${titulo}:paso`, 0)
   const [auto, setAuto] = useState(false)
-  const [pulso, setPulso] = useState(pulsoInicial)
+  const [pulso, setPulso] = useRecordado(`${titulo}:pulso`, pulsoInicial)
   const [metronomo, setMetronomo] = useState(true)
-  const [compas, setCompas] = useState(compasInicial)
+  const [compas, setCompas] = useRecordado(`${titulo}:compas`, compasInicial)
   const [grabando, setGrabando] = useState(false)
   const [, setVersion] = useState(0)
   const marcas = useRef([])

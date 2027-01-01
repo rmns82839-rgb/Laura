@@ -1,3 +1,4 @@
+import { useRecordado } from './useRecordado.js'
 import { useState } from 'react'
 import { CLASICAS, HIMNARIO, leer } from './canciones.js'
 import Guia from './Guia.jsx'
@@ -13,10 +14,10 @@ const cargar = () => {
 
 export default function Canciones({ onBack }) {
   const [mias, setMias] = useState(cargar)
-  const [actual, setActual] = useState(null)
-  const [form, setForm] = useState(null)
+  const [actual, setActual] = useRecordado('cancion', null)
+  const [form, setForm] = useRecordado('formulario', null)
   const [borrar, setBorrar] = useState(false)
-  const [pentagrama, setPentagrama] = useState(false)
+  const [pentagrama, setPentagrama] = useRecordado('pentagrama', false)
   const [aviso, setAviso] = useState('')
 
   const guardar = (lista) => {

@@ -1,3 +1,4 @@
+import { useRecordado } from './useRecordado.js'
 import { useRef, useState } from 'react'
 import Volver from './Volver.jsx'
 
@@ -8,7 +9,7 @@ const limitar = (v) => Math.min(1, Math.max(0, v))
 // Se marca con el dedo, sobre la foto, lo que la app debe leer.
 // Arrastrar afuera dibuja un cuadro, una esquina o borde lo ajusta y el centro lo mueve.
 export default function Recorte({ foto, estado, ocupado, onLeer, onBack }) {
-  const [c, setC] = useState(null) // { x0, y0, x1, y1 } en fracciones de la foto
+  const [c, setC] = useRecordado('marca', null) // { x0, y0, x1, y1 } en fracciones de la foto
   const gesto = useRef(null)
   const pct = (v) => `${v * 100}%`
 

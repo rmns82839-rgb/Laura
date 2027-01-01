@@ -1,3 +1,4 @@
+import { useRecordado } from './useRecordado.js'
 import { useState } from 'react'
 import { S, name, notes, roots } from './teoria.js'
 import { play } from './audio.js'
@@ -17,10 +18,10 @@ function acordes(n) {
 }
 
 export default function Escalas({ onBack }) {
-  const [s, setS] = useState(null)
-  const [r, setR] = useState(null)
-  const [ch, setCh] = useState(null)
-  const [tocar, setTocar] = useState(false)
+  const [s, setS] = useRecordado('nivel', null)
+  const [r, setR] = useRecordado('tono', null)
+  const [ch, setCh] = useRecordado('acorde', null)
+  const [tocar, setTocar] = useRecordado('practicar', false)
 
   if (s === null) return (
     <>
