@@ -14,7 +14,6 @@ button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--
 
 .w,.b{cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
 .w{flex-direction:column;align-items:center;justify-content:flex-end;min-width:0}.w small{color:#555;font-size:11px}
-.w:active{background:#d8d4ff}.b:active{background:#5a50b0}
 .w,.b{touch-action:none;-webkit-touch-callout:none}
 .piano{height:200px}.piano .b{height:60%}
 .tocar .piano{height:260px}
@@ -23,6 +22,15 @@ button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--
 .notas{display:grid;gap:4px;margin-top:6px}.notas .box{padding:6px 0;font-size:14px}
 .box.sel{background:var(--ac);border-color:var(--ac);color:#fff}
 .nw{white-space:nowrap}button:disabled{opacity:.4}
+.w.ahora{background:#ffd2ad}.b.ahora{background:var(--root)}
+.w.press{background:#b9b2ff}.b.press{background:#6a5fd6}
+button.on{background:var(--ac);color:#fff}button.on small{color:inherit}
+input:not([type=range]),textarea{width:100%;font:inherit;color:inherit;background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:12px;margin:8px 0}
+.fila{grid-template-columns:minmax(0,1fr) 90px}
+.controles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.controles .main{margin:0}.controles label{grid-column:1/-1;display:grid;grid-template-columns:110px 1fr;align-items:center;gap:8px}
+input[type=range]{width:100%;accent-color:var(--ac)}
+.juegos{margin-bottom:6px}
 .cabeza{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"a b" "t t";gap:8px}
 .cabeza>:nth-child(1){grid-area:a}.cabeza>:nth-child(2){grid-area:b}.cabeza h1{grid-area:t}
 /* Celular acostado: el piano llena la pantalla */
@@ -33,11 +41,14 @@ button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--
  .cabeza button{min-height:36px;padding:2px 6px}.cabeza h1{font-size:1rem;margin:0}
  .detalle,.fijo{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px}
  .fijo{position:static;padding:0}.fijo p{display:none}
- .panel{order:-1}.panel>h2,.panel>p,.panel>.box,.panel>.acciones{display:none}
- .sin-acordes .panel>.acciones{display:grid}
+ .panel{order:-1}.panel>h2,.panel>p,.panel>.box{display:none}
+ .panel .acciones .main{margin:0}
  .panel button{min-height:38px;padding:2px;line-height:1.15;font-size:14px}
  .acordes{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}.acordes small,.acordes br{display:none}
  .pantalla .piano{flex:1;height:auto;min-height:0;margin:0}
  .pantalla .notas{margin:0}.pantalla .notas .box{padding:3px 0}
  .tocar .g3 button{min-height:36px;padding:2px}.tocar p{display:none}
+ .juegos{margin:0}.juegos button{min-height:30px;padding:0}
+ .controles{grid-template-columns:repeat(3,1fr) 2fr;margin:0;gap:6px}.controles button{min-height:38px;padding:2px}
+ .controles label{grid-column:auto;grid-template-columns:auto 1fr;font-size:13px}
 }

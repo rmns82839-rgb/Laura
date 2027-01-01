@@ -14,9 +14,9 @@ export default function Tocar({ onBack, guia = [], titulo = 'Tocar el piano' }) 
         </div>
       )}
       <div className="g g3">
-        <button disabled={octava <= -2} onClick={() => setOctava(octava - 1)}>Más grave</button>
-        <button onClick={() => setOctava(0)}>Centro</button>
-        <button disabled={octava >= 1} onClick={() => setOctava(octava + 1)}>Más agudo</button>
+        {[[-1, 'Grave'], [0, 'Medio'], [1, 'Agudo']].map(([o, n]) => (
+          <button key={o} className={octava === o ? 'on' : ''} aria-pressed={octava === o} onClick={() => setOctava(o)}>{n}</button>
+        ))}
       </div>
       {guia.length > 0 && <p className="mu">Los puntos marcan las notas de tu escala.</p>}
     </div>

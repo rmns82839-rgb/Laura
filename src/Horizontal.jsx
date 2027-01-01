@@ -20,7 +20,7 @@ export default function Horizontal() {
         await screen.orientation.lock('landscape')
       }
     } catch {
-      setAviso(true) // iPhone y algunos navegadores no dejan girar solos
+      setAviso(matchMedia('(orientation: portrait)').matches) // iPhone y algunos navegadores no dejan girar solos
     }
   }
 

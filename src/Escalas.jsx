@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { S, name, notes, roots } from './teoria.js'
 import { play } from './audio.js'
 import Piano from './Piano.jsx'
-import Tocar from './Tocar.jsx'
+import Guia from './Guia.jsx'
 import Volver from './Volver.jsx'
 
 function acordes(n) {
@@ -54,7 +54,19 @@ export default function Escalas({ onBack }) {
   const visibles = c ? c.t.map((x) => ({ n: x.n, p: x.p - (c.t[2].p > 23 ? 12 : 0) })) : n
 
   const titulo = `${name(...r)} ${esc.n.toLowerCase()}`
-  if (tocar) return <Tocar onBack={() => setTocar(false)} guia={n} titulo={titulo} />
+  if (tocar) {
+    const paso = (notas) => ({ t: notas.n, k: [notas.p], d: 1 })
+    const subida = seq.map(paso)
+    const juegos = [{ nombre: 'Notas', pasos: [...subida, ...subida.slice(0, -1).reverse()] }]
+    if (lista.length) juegos.push({
+      nombre: 'Acordes 1 4 5',
+      pasos: [0, 3, 4, 0].map((g) => {
+        const t = lista[g].t, baja = t[2].p > 23 ? 12 : 0
+        return { t: lista[g].nombre, k: t.map((q) => q.p - baja), d: 2 }
+      }),
+    })
+    return <Guia titulo={titulo} juegos={juegos} onBack={() => setTocar(false)} />
+  }
   const enAcorde = new Set(c?.t.map((x) => x.n))
 
   return (
@@ -73,7 +85,7 @@ export default function Escalas({ onBack }) {
             <button className="main" onClick={() => play((c ? visibles : seq).map((x) => x.p), !!c)}>
               {c ? '▶ Escuchar acorde' : '▶ Escuchar escala'}
             </button>
-            <button className="main" onClick={() => setTocar(true)}>Tocar el piano</button>
+            <button className="main" onClick={() => setTocar(true)}>Practicar guiado</button>
           </div>
           {lista.length > 0 && (
             <>

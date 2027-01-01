@@ -4,9 +4,18 @@ import Escalas from './Escalas.jsx'
 import Detector from './Detector.jsx'
 import Canto from './Canto.jsx'
 import Tocar from './Tocar.jsx'
+import Canciones from './Canciones.jsx'
+import { registerSW } from 'virtual:pwa-register'
 import './styles.css'
 
+// busca versiones nuevas al volver a la app y se recarga sola
+registerSW({
+  immediate: true,
+  onRegisteredSW: (_, r) => document.addEventListener('visibilitychange', () => !document.hidden && r?.update()),
+})
+
 const MENU = [
+  ['canciones', 'Canciones', 'La app te guía tecla por tecla', Canciones],
   ['tocar', 'Tocar el piano', 'Las teclas suenan al tocarlas', Tocar],
   ['escalas', 'Escalas en el piano', 'De la más sencilla a la más compleja', Escalas],
   ['detector', '¿Qué nota es?', 'Escucha un sonido y te dice la nota', Detector],
