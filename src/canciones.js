@@ -15,7 +15,7 @@ function paso(w, tipo) {
 // Pasa el formato de los libros (acordes encima de la letra) a corchetes
 export function normalizar(texto, tipo) {
   if (texto.includes('[')) return texto
-  const lineas = texto.replace(/\/\//g, ' ').split('\n')
+  const lineas = texto.replace(/\/\/|[↑↓]/g, ' ').split('\n')
     .filter((l) => l.trim() && !/^\s*(coro|intro|I{1,3}|IV|\d+)\s*:?\s*$/i.test(l))
   const esDeNotas = (l) => l.trim().split(/[\s|]+/).every((w) => w === '-' || paso(w, tipo))
   if (lineas.every(esDeNotas)) return lineas.join(' ')

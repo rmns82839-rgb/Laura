@@ -19,14 +19,23 @@ export default function Canciones({ onBack }) {
     localStorage.setItem(CLAVE, JSON.stringify(lista))
   }
 
+  // abre el formulario; un himno del libro se guarda como copia propia
+  const editar = (c) => { setActual(null); setForm({ ...c }) }
+
   if (actual) {
-    const { pasos, lineas } = leer(actual.texto, actual.tipo)
-    return <Guia titulo={actual.titulo} lineas={lineas} onBack={() => setActual(null)} juegos={[{ nombre: actual.titulo, pasos }]} />
+    const principal = leer(actual.texto, actual.tipo)
+    const juegos = [{ nombre: actual.tipo === 'acordes' ? 'Acordes' : 'Melodía', ...principal }]
+    if (actual.tipo === 'acordes' && actual.melodia?.trim()) {
+      juegos.push({ nombre: 'Melodía', ...leer(actual.melodia, 'notas') })
+    }
+    return <Guia titulo={actual.titulo} juegos={juegos} onBack={() => setActual(null)} onEditar={() => editar(actual)} />
   }
 
   if (form) {
     const { pasos, errores } = leer(form.texto, form.tipo)
-    const listo = form.titulo.trim() && pasos.length && !errores.length
+    const melodia = leer(form.tipo === 'acordes' ? form.melodia || '' : '', 'notas')
+    const malaMelodia = melodia.errores.length > 0 || (melodia.lineas.length > 0 && !form.melodia.includes('['))
+    const listo = form.titulo.trim() && pasos.length && !errores.length && !malaMelodia
     const cambiar = (x) => { setForm({ ...form, ...x }); setBorrar(false) }
     return (
       <>
@@ -42,6 +51,14 @@ export default function Canciones({ onBack }) {
           value={form.texto} onChange={(e) => cambiar({ texto: e.target.value })} />
         <p className="mu">Puedes pegar el texto como en el libro, con los acordes encima de la letra. Sirve C D E o Do Re Mi.</p>
         <p className="mu">Si un acorde queda corrido, ponlo entre corchetes: [G]Pala[D]bra. En melodía, Do' es el Do agudo.</p>
+        {form.tipo === 'acordes' && (
+          <>
+            <h2>Melodía (opcional)</h2>
+            <textarea rows="5" placeholder="Pega aquí las líneas de notas del libro" value={form.melodia || ''}
+              onChange={(e) => cambiar({ melodia: e.target.value })} />
+          </>
+        )}
+        {malaMelodia && <p className="box">En la melodía deja solo notas, sin letra ni acordes como Am.</p>}
         {errores.length > 0 && <p className="box">No entiendo: {errores.join(', ')}</p>}
         <button className="main" disabled={!listo} onClick={() => {
           const c = { ...form, id: form.id || String(Date.now()) }
@@ -63,7 +80,7 @@ export default function Canciones({ onBack }) {
     <>
       <Volver onClick={onBack} />
       <h1>Canciones</h1>
-      <button className="main" onClick={() => setForm({ titulo: '', tipo: 'acordes', texto: '' })}>+ Agregar canción</button>
+      <button className="main" onClick={() => setForm({ titulo: '', tipo: 'acordes', texto: '', melodia: '' })}>+ Agregar canción</button>
       {mias.length > 0 && <h2>Mis canciones</h2>}
       <div className="g">
         {mias.map((c) => (
@@ -74,12 +91,12 @@ export default function Canciones({ onBack }) {
         ))}
       </div>
       <h2>Acordes del himnario</h2>
-      <p className="mu">Toca «Copiar» para pegarle la letra. Queda solo en tu celular.</p>
+      <p className="mu">Toca «Completar» para pegarle letra y melodía. Queda solo en tu celular.</p>
       <div className="g">
         {HIMNARIO.map((c) => (
           <div key={c.titulo} className="g fila">
-            <button onClick={() => setActual(c)}><b>{c.titulo}</b></button>
-            <button onClick={() => setForm({ ...c })}>Copiar</button>
+            <button onClick={() => setActual(mias.find((x) => x.titulo === c.titulo) ?? c)}><b>{c.titulo}</b></button>
+            <button onClick={() => editar(mias.find((x) => x.titulo === c.titulo) ?? c)}>Completar</button>
           </div>
         ))}
       </div>

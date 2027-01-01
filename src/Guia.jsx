@@ -8,7 +8,7 @@ import Conectar from './Conectar.jsx'
 import { useCable } from './useOrganeta.js'
 
 // juegos: [{ nombre, pasos: [{ t: 'Do', k: [0], d: 1 }] }]
-export default function Guia({ titulo, juegos, lineas = [], onBack }) {
+export default function Guia({ titulo, juegos, onBack, onEditar }) {
   const [j, setJ] = useState(0)
   const [i, setI] = useState(0)
   const [auto, setAuto] = useState(false)
@@ -17,6 +17,7 @@ export default function Guia({ titulo, juegos, lineas = [], onBack }) {
   const [ayuda, setAyuda] = useState(false)
   const [fuente, setFuente] = useState(null) // null, 'cable' o 'micro'
   const pasos = juegos[j].pasos
+  const lineas = juegos[j].lineas ?? []
   const paso = pasos[i]
   // los pasos alargados conservan la línea del último que la tenía
   const linea = pasos.slice(0, i + 1).reduce((n, p) => p.linea ?? n, 0)
@@ -62,6 +63,12 @@ export default function Guia({ titulo, juegos, lineas = [], onBack }) {
   return (
     <div className="pantalla tocar">
       <Volver onClick={onBack} titulo={titulo} />
+      {lineas.length > 0 && (
+        <div className="letra" aria-live="polite">
+          <p>{lineas[linea].map((x, n) => <span key={n} className={x.paso === i ? 'canta' : ''}>{x.texto}</span>)}</p>
+          <small>{lineas[linea + 1]?.map((x) => x.texto).join('')}</small>
+        </div>
+      )}
       <div className="barras">
         {juegos.length > 1 && (
           <div className="g g2 juegos">
@@ -70,15 +77,10 @@ export default function Guia({ titulo, juegos, lineas = [], onBack }) {
             ))}
           </div>
         )}
-        {lineas.length > 0 && (
-          <div className="letra" aria-live="polite">
-            <p>{lineas[linea].map((x, n) => <span key={n} className={x.paso === i ? 'canta' : ''}>{x.texto}</span>)}</p>
-            <small>{lineas[linea + 1]?.map((x) => x.texto).join('')}</small>
-          </div>
-        )}
-        <div className="g g2 fuentes">
+        <div className={`g ${onEditar ? 'g3' : 'g2'} fuentes`}>
           <button className={fuente === 'cable' ? 'on' : ''} onClick={() => elegir('cable')}>Organeta por cable</button>
           <button className={fuente === 'micro' ? 'on' : ''} onClick={() => elegir('micro')}>Oír con micrófono</button>
+          {onEditar && <button onClick={() => { setAuto(false); setFuente(null); onEditar() }}>Letra y melodía</button>}
         </div>
       </div>
       {fuente === 'cable' && (
