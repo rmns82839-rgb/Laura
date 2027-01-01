@@ -6,6 +6,7 @@ import { leer } from './canciones.js'
 import { sostener } from './audio.js'
 import { Navegacion } from './navegacion.js'
 import * as nube from './nube.js'
+import { embed } from './video.js'
 
 const SR = 22050
 const MAXIMO = 6 * 60
@@ -28,10 +29,13 @@ async function preparar(audio, filtrar) {
   return (await ctx.startRendering()).getChannelData(0)
 }
 
-export default function Sacar({ onBack }) {
+// video: cuando se llega desde Musicales, suena aquí mismo mientras la app escucha
+export default function Sacar({ onBack, video }) {
   const { ir } = useContext(Navegacion)
-  const [tipo, setTipo] = useRecordado('sacar-tipo', 'solo')
-  const [res, setRes] = useRecordado('sacar-resultado', null)
+  const [elegido, setTipo] = useRecordado('sacar-tipo', 'solo')
+  const tipo = video ? 'banda' : elegido
+  const [sonar, setSonar] = useState(false)
+  const [res, setRes] = useRecordado(video ? `sacar:${video.id}` : 'sacar-resultado', null)
   const [avance, setAvance] = useState(null)
   const [error, setError] = useState('')
   const [grabando, setGrabando] = useState(0)
@@ -89,16 +93,16 @@ export default function Sacar({ onBack }) {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
       const g = new MediaRecorder(stream), partes = []
       g.ondataavailable = (e) => partes.push(e.data)
-      g.onstop = () => { stream.getTracks().forEach((t) => t.stop()); analizar(new Blob(partes, { type: g.mimeType }), '') }
+      g.onstop = () => { stream.getTracks().forEach((t) => t.stop()); analizar(new Blob(partes, { type: g.mimeType }), video?.titulo ?? '') }
       g.start()
       grabadora.current = g
-      setRes(null); setGrabando(1)
+      setRes(null); setGrabando(1); setSonar(true)
     } catch {
       setError('No pude usar el micrófono. Dale permiso en el navegador.')
     }
   }
   function parar() {
-    setGrabando(0)
+    setGrabando(0); setSonar(false)
     grabadora.current?.state === 'recording' && grabadora.current.stop()
   }
 
@@ -141,8 +145,18 @@ export default function Sacar({ onBack }) {
   return (
     <>
       <Volver onClick={() => { callar(); if (res) return setRes(null); onBack() }} />
-      <h1>Sacar de un audio</h1>
-      {!res && avance === null && <>
+      <h1>{video ? 'Sacar los acordes' : 'Sacar de un audio'}</h1>
+      {video && !res && avance === null && <>
+        <div className="reproductor">
+          <iframe key={String(sonar)} src={embed(video.id, sonar)} title={video.titulo} allow="autoplay; encrypted-media" />
+        </div>
+        <p className="titulo-video">{video.titulo}</p>
+        <button className="main" onClick={grabando ? parar : grabar}>
+          {grabando ? `■ Terminar (${Math.floor((grabando - 1) / 60)}:${String((grabando - 1) % 60).padStart(2, '0')})` : '● Reproducir y escuchar'}
+        </button>
+        <p className="mu">Sin audífonos y con volumen alto, para que el micrófono oiga la canción. Si no arranca sola, dale play al video. Toca «Terminar» cuando acabe el coro.</p>
+      </>}
+      {!video && !res && avance === null && <>
         <div className="segmentos">
           {[['solo', 'Voz o instrumento'], ['banda', 'Con acompañamiento']].map(([id, n]) => (
             <button key={id} className={tipo === id ? 'on' : ''} aria-pressed={tipo === id} onClick={() => setTipo(id)}>{n}</button>

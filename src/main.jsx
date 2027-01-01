@@ -7,6 +7,7 @@ import Escalas from './Escalas.jsx'
 import Detector from './Detector.jsx'
 import Canto from './Canto.jsx'
 import Sacar from './Sacar.jsx'
+import Musicales from './Musicales.jsx'
 import Tocar from './Tocar.jsx'
 import Canciones from './Canciones.jsx'
 import Conectar from './Conectar.jsx'
@@ -24,6 +25,7 @@ registerSW({
 const MENU = [
   ['canciones', 'Canciones', 'Te guía tecla por tecla', Canciones, '♫'],
   ['foto', 'Foto a partitura', 'De una foto a notas', FotoAbc, '▣'],
+  ['musicales', 'Musicales Bethel', 'Videos y acordes', Musicales, '▶'],
   ['sacar', 'Sacar de un audio', 'Melodía y acordes', Sacar, '∿'],
   ['tocar', 'Tocar el piano', 'Toca y escucha', Tocar, '▥'],
   ['escalas', 'Escalas', 'De fácil a difícil', Escalas, '≋'],

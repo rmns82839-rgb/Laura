@@ -158,3 +158,13 @@ label.pulso{display:block;margin-top:8px}
 @media (orientation:landscape){.piano.completo .w small{font-size:9px}.piano.completo .dot{width:14px;height:14px;font-size:9px}}
 .giro{text-align:center;font-size:12px;margin:2px 0}
 label.archivo{display:grid;place-items:center;border:1px solid transparent;border-radius:12px;cursor:pointer;box-sizing:border-box}
+.reproductor{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000;margin:6px 0}
+.reproductor iframe,.reproductor button,.reproductor img{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;padding:0;object-fit:cover}
+.reproductor i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:58px;height:58px;border-radius:50%;background:var(--oro);color:#fff;display:grid;place-items:center;font-style:normal;font-size:22px}
+.titulo-video{font-weight:600;text-align:center;text-wrap:balance}
+.carrusel{display:grid;grid-auto-flow:column;grid-auto-columns:calc(50% - 4px);gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin-bottom:8px;scrollbar-width:none}
+.carrusel button{scroll-snap-align:start;display:flex;flex-direction:column;gap:6px;padding:6px;align-items:stretch}
+.carrusel button.on{outline:2px solid var(--oro);outline-offset:-2px;background:var(--card);color:inherit}
+.carrusel img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px}
+.carrusel span{font-size:13px;line-height:1.25;text-wrap:balance}
+.mosaico>button:last-child:nth-child(odd){grid-column:1/-1}
