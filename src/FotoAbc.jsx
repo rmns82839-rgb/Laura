@@ -40,7 +40,7 @@ export default function FotoAbc({ onBack }) {
   }
 
   // zona: { x, y, w, h } en fracciones de la imagen
-  const leer = (zona) => {
+  const leer = (zona, { himno, armadura }) => {
     const sx = zona.x * foto.width, sy = zona.y * foto.height, sw = zona.w * foto.width, sh = zona.h * foto.height
     const f = Math.min(1, 2200 / Math.max(sw, sh))
     const lienzo = document.createElement('canvas')
@@ -57,10 +57,10 @@ export default function FotoAbc({ onBack }) {
     lector.current.onmessage = ({ data }) => {
       if (data.error) return setEstado(data.error)
       setEstado('')
-      setLeido({ abc: aAbc(data.resultado), malos: dudosos(data.resultado) })
+      setLeido(data.himno ? { ...data.himno, himno: true } : { abc: aAbc(data.resultado), malos: dudosos(data.resultado) })
     }
     lector.current.onerror = () => { lector.current = null; setEstado('El lector se detuvo. Marca una parte más pequeña e intenta de nuevo.') }
-    lector.current.postMessage({ w: lienzo.width, h: lienzo.height, d })
+    lector.current.postMessage({ w: lienzo.width, h: lienzo.height, d, himno, armadura })
   }
   const ocupado = estado.startsWith('Leyendo')
 
@@ -78,7 +78,8 @@ export default function FotoAbc({ onBack }) {
       <Volver onClick={onBack} />
       <h1>Foto a partitura</h1>
       <p className="mu">Funciona con partituras impresas, derechas y sencillas: piano en clave de sol y de fa, compás 4/4, de redondas a corcheas.</p>
-      <p className="mu">No lee letra, sostenidos ni bemoles. Revisa siempre el resultado.</p>
+      <p className="mu">También lee la melodía de himnarios: elige «Himnario» al marcar.</p>
+      <p className="mu">No lee la letra. Revisa siempre el resultado.</p>
       <label className="boton entero">Elegir foto o captura<input type="file" accept="image/*" onChange={cargar} hidden /></label>
       <label className="boton entero">Tomar foto<input type="file" accept="image/*" capture="environment" onChange={cargar} hidden /></label>
       {estado && <p className="box">{estado}</p>}

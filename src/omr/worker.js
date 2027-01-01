@@ -1,6 +1,7 @@
 // El reconocimiento corre aparte para no congelar la pantalla
 import { crearCv } from './cv.js'
 import { reconocer } from './reconocer.js'
+import { himnoAAbc, leerHimno } from './himno.js'
 
 let listo
 function cargar() {
@@ -20,7 +21,10 @@ function cargar() {
 self.onmessage = async ({ data }) => {
   try {
     const { c } = await cargar()
-    self.postMessage({ resultado: reconocer(crearCv(c), data) })
+    const cv = crearCv(c)
+    self.postMessage(data.himno
+      ? { himno: himnoAAbc(leerHimno(cv, data, data.armadura), data.armadura) }
+      : { resultado: reconocer(cv, data) })
   } catch (e) {
     self.postMessage({ error: typeof e?.message === 'string' ? e.message : 'No pude leer esta imagen. Marca mejor o usa otra foto.' })
   }

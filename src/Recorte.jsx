@@ -10,6 +10,9 @@ const limitar = (v) => Math.min(1, Math.max(0, v))
 // Arrastrar afuera dibuja un cuadro, una esquina o borde lo ajusta y el centro lo mueve.
 export default function Recorte({ foto, estado, ocupado, onLeer, onBack }) {
   const [c, setC] = useRecordado('marca', null) // { x0, y0, x1, y1 } en fracciones de la foto
+  const [tipo, setTipo] = useRecordado('tipo-partitura', 'piano')
+  const [armadura, setArmadura] = useRecordado('armadura', 0)
+  const opciones = { himno: tipo === 'himno', armadura }
   const gesto = useRef(null)
   const pct = (v) => `${v * 100}%`
 
@@ -69,11 +72,28 @@ export default function Recorte({ foto, estado, ocupado, onLeer, onBack }) {
           </div>
         )}
       </div>
+      <h2>¿Qué partitura es?</h2>
+      <div className="g g2">
+        <button className={tipo === 'piano' ? 'on' : ''} onClick={() => setTipo('piano')}>Piano sencillo</button>
+        <button className={tipo === 'himno' ? 'on' : ''} onClick={() => setTipo('himno')}>Himnario</button>
+      </div>
+      {tipo === 'himno' && (
+        <>
+          <p className="mu">Lee solo la melodía (las notas de arriba). Marca desde el primer pentagrama de sol.</p>
+          <label className="campo">Símbolos junto a la clave de sol
+            <select value={armadura} onChange={(e) => setArmadura(+e.target.value)}>
+              <option value="0">Ninguno</option>
+              {[-1, -2, -3, -4].map((n) => <option key={n} value={n}>{-n} {n === -1 ? 'bemol' : 'bemoles'} (♭)</option>)}
+              {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n} {n === 1 ? 'sostenido' : 'sostenidos'} (♯)</option>)}
+            </select>
+          </label>
+        </>
+      )}
       <button className="main" disabled={ocupado || !marcado}
-        onClick={() => onLeer({ x: c.x0, y: c.y0, w: c.x1 - c.x0, h: c.y1 - c.y0 })}>Leer lo marcado</button>
+        onClick={() => onLeer({ x: c.x0, y: c.y0, w: c.x1 - c.x0, h: c.y1 - c.y0 }, opciones)}>Leer lo marcado</button>
       <div className="g g2">
         <button disabled={ocupado || !c} onClick={() => setC(null)}>Borrar marca</button>
-        <button disabled={ocupado} onClick={() => onLeer(TODO)}>Leer toda la foto</button>
+        <button disabled={ocupado} onClick={() => onLeer(TODO, opciones)}>Leer toda la foto</button>
       </div>
       {estado && <p className="box" aria-live="polite">{estado}</p>}
     </>

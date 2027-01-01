@@ -5,14 +5,22 @@ const NOMBRE = { C: 'Do', D: 'Re', E: 'Mi', F: 'Fa', G: 'Sol', A: 'La', B: 'Si' 
 const SEMITONOS = [0, 2, 4, 5, 7, 9, 11]
 
 // pone el nombre debajo de cada nota, solo para dibujar
-export const conNombres = (abc) => abc.split('\n').map((linea) => {
+const BEMOLES = { F: 'B', Bb: 'BE', Eb: 'BEA', Ab: 'BEAD' }
+const SOSTENIDOS = { G: 'F', D: 'FC', A: 'FCG', E: 'FCGD' }
+
+export const conNombres = (abc) => {
+  const k = abc.match(/^K:\s*(\w+)/m)?.[1]
+  const alterada = (l) => (BEMOLES[k]?.includes(l) ? '♭' : SOSTENIDOS[k]?.includes(l) ? '♯' : '')
+  return abc.split('\n').map((linea) => {
   if (/^\s*([A-Za-z]:|%)/.test(linea)) return linea
   return linea.replace(/("[^"]*"|\[V:[^\]]*\]|![^!]*!)|(\[(?:[\^_=]*[A-Ga-g][,']*[\d/]*-?)+\][\d/]*-?)|([\^_=]*[A-Ga-g][,']*)/g, (todo, aparte, acorde, nota) => {
     if (aparte) return todo
     const letras = (acorde ?? nota).match(/[A-Ga-g]/g)
-    return `"_${NOMBRE[letras.at(-1).toUpperCase()]}"${todo}`
+    const l = letras.at(-1).toUpperCase()
+    return `"_${NOMBRE[l]}${alterada(l)}"${todo}`
   })
 }).join('\n')
+}
 
 export function programar(abc) {
   let segundos = 0

@@ -87,3 +87,4 @@ textarea.abc{font-family:monospace;font-size:13px;margin-top:8px}
  .barras:has(.fuentes button:nth-child(4)){grid-auto-flow:row;grid-template-columns:1fr 2fr}.barras:has(.fuentes button:nth-child(4)) button{min-height:36px;font-size:13px;line-height:1.1}.pantalla .notas .icono{width:14px;height:20px;margin:0 auto}
 }
 .recorte~.main{margin-bottom:10px}
+.campo{display:block;margin:0 0 10px}.campo select{display:block;width:100%;margin-top:6px;padding:12px;font:inherit;border:1px solid var(--ln);border-radius:10px;background:#fff;color:inherit}
