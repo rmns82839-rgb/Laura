@@ -36,6 +36,9 @@ input[type=range]{width:100%;accent-color:var(--ac)}
 .canta{background:var(--root);color:#fff;border-radius:6px}
 @media (orientation:portrait){.tocar .piano{height:230px}}
 .fuentes{margin-bottom:8px}.tocar .estado{display:block;text-align:center;font-size:14px;margin:0 0 6px;color:var(--mu)}
+.pasos{display:grid;gap:10px}.dibujo{display:block;width:100%;max-width:320px;margin:6px auto 0}
+button.enlace{min-height:0;padding:2px 8px;font-size:13px}
+@media (orientation:landscape){.pasos{grid-template-columns:1fr 1fr}}
 .cabeza{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"a b" "t t";gap:8px}
 .cabeza>:nth-child(1){grid-area:a}.cabeza>:nth-child(2){grid-area:b}.cabeza h1{grid-area:t}
 /* Celular acostado: el piano llena la pantalla */

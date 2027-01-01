@@ -5,6 +5,7 @@ import Detector from './Detector.jsx'
 import Canto from './Canto.jsx'
 import Tocar from './Tocar.jsx'
 import Canciones from './Canciones.jsx'
+import Conectar from './Conectar.jsx'
 import { registerSW } from 'virtual:pwa-register'
 import './styles.css'
 
@@ -20,6 +21,7 @@ const MENU = [
   ['escalas', 'Escalas en el piano', 'De la más sencilla a la más compleja', Escalas],
   ['detector', '¿Qué nota es?', 'Escucha un sonido y te dice la nota', Detector],
   ['canto', 'Entona tu voz', 'Te dice si cantas en la nota', Canto],
+  ['conectar', 'Conectar la organeta', 'Paso a paso con dibujos', Conectar],
 ]
 
 function App() {

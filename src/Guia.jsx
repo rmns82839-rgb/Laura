@@ -3,6 +3,8 @@ import Piano from './Piano.jsx'
 import Volver from './Volver.jsx'
 import { tecla } from './audio.js'
 import Oyente from './Oyente.jsx'
+import OyenteAcorde from './OyenteAcorde.jsx'
+import Conectar from './Conectar.jsx'
 import { useCable } from './useOrganeta.js'
 
 // juegos: [{ nombre, pasos: [{ t: 'Do', k: [0], d: 1 }] }]
@@ -12,6 +14,7 @@ export default function Guia({ titulo, juegos, lineas = [], onBack }) {
   const [auto, setAuto] = useState(false)
   const [seg, setSeg] = useState(1)
   const tocadas = useRef(new Set())
+  const [ayuda, setAyuda] = useState(false)
   const [fuente, setFuente] = useState(null) // null, 'cable' o 'micro'
   const pasos = juegos[j].pasos
   const paso = pasos[i]
@@ -54,6 +57,8 @@ export default function Guia({ titulo, juegos, lineas = [], onBack }) {
   const inicio = Math.floor(i / 8) * 8
   const visibles = Array.from({ length: 8 }, (_, n) => pasos[inicio + n])
 
+  if (ayuda) return <Conectar onBack={() => setAyuda(false)} />
+
   return (
     <div className="pantalla tocar">
       <Volver onClick={onBack} titulo={titulo} />
@@ -73,11 +78,15 @@ export default function Guia({ titulo, juegos, lineas = [], onBack }) {
         )}
         <div className="g g2 fuentes">
           <button className={fuente === 'cable' ? 'on' : ''} onClick={() => elegir('cable')}>Organeta por cable</button>
-          <button className={fuente === 'micro' ? 'on' : ''} disabled={!soloNotas} onClick={() => elegir('micro')}>Oír con micrófono</button>
+          <button className={fuente === 'micro' ? 'on' : ''} onClick={() => elegir('micro')}>Oír con micrófono</button>
         </div>
       </div>
-      {fuente === 'cable' && <p className="estado">{cable.estado}</p>}
-      {fuente === 'micro' && soloNotas && <Oyente alOir={(pc) => { if (paso.k[0] % 12 === pc) ir(i + 1) }} />}
+      {fuente === 'cable' && (
+        <p className="estado">{cable.estado} <button className="enlace" onClick={() => { setFuente(null); setAyuda(true) }}>¿Cómo conecto?</button></p>
+      )}
+      {fuente === 'micro' && (soloNotas
+        ? <Oyente alOir={(pc) => { if (paso.k[0] % 12 === pc) ir(i + 1) }} />
+        : <OyenteAcorde clases={paso.k.map((k) => k % 12)} alAcertar={() => ir(i + 1)} />)}
       <div className="notas" style={{ gridTemplateColumns: 'repeat(8, minmax(0, 1fr))' }}>
         {visibles.map((x, n) => x
           ? <div key={n} className={`box c ${inicio + n === i ? 'sel' : ''}`} onClick={() => ir(inicio + n)}><b>{x.t}</b></div>
