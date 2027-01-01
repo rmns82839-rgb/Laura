@@ -1,5 +1,5 @@
 import { useRecordado } from './useRecordado.js'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { CLASICAS, HIMNARIO, leer } from './canciones.js'
 import Guia from './Guia.jsx'
 import { esAbc, leerAbc } from './abc.js'
@@ -20,6 +20,7 @@ export default function Canciones({ onBack }) {
   const [pentagrama, setPentagrama] = useRecordado('pentagrama', false)
   const [aviso, setAviso] = useState('')
 
+  const campoNombre = useRef(null)
   const guardar = (lista) => {
     setMias(lista)
     localStorage.setItem(CLAVE, JSON.stringify(lista))
@@ -78,7 +79,7 @@ export default function Canciones({ onBack }) {
       <>
         <Volver onClick={() => { setForm(null); setBorrar(false) }} />
         <h1>{form.id ? 'Editar canción' : 'Nueva canción'}</h1>
-        <input placeholder="Nombre del himno o coro" value={form.titulo} onChange={(e) => cambiar({ titulo: e.target.value })} />
+        <input ref={campoNombre} placeholder="Nombre del himno o coro" value={form.titulo} onChange={(e) => cambiar({ titulo: e.target.value })} />
         <p className="mu">También puedes pegar una partitura en formato ABC.</p>
         {aviso && <p className="box">{aviso}</p>}
         <h2>1. Letra y acordes</h2>
@@ -91,7 +92,15 @@ export default function Canciones({ onBack }) {
         <textarea rows="5" placeholder="Sol La Si Do' -" value={form.melodia} onChange={(e) => escribir('melodia', e.target.value)} />
         <p className="mu">Solo las notas. "-" alarga una nota y Do' es el Do agudo.</p>
         {malaMelodia && <p className="box">En la melodía deja solo notas, sin letra ni acordes como Am.</p>}
-        <button className="main" disabled={!listo} onClick={() => {
+        {!listo && (
+          <p className="box">
+            {!form.titulo.trim() ? 'Falta el nombre de la canción.' : !hayAlgo ? 'Falta la letra con acordes o la melodía.' : 'Corrige lo que está marcado arriba para poder guardar.'}
+          </p>
+        )}
+        <button className="main" onClick={() => {
+          // si falta el nombre, se lleva hasta ese cuadro
+          if (!form.titulo.trim()) { campoNombre.current.focus(); return campoNombre.current.scrollIntoView({ block: 'center' }) }
+          if (!listo) return
           const solo = !acordes.pasos.length
           const c = {
             id: form.id || form.nuevoId, titulo: form.titulo,
