@@ -6,7 +6,7 @@ import { audio, sostener } from './audio.js'
 import { leerAbc } from './abc.js'
 import { conNombres, descargarPdf, guardarCancion, programar } from './partituraAbc.js'
 
-export default function Resultado({ abc: inicial, malos, himno, onBack }) {
+export default function Resultado({ abc: inicial, malos, himno, externo, onBack }) {
   const [abc, setAbc] = useRecordado('abc', inicial)
   const [nombre, setNombre] = useRecordado('abc-nombre', '')
   const [sonando, setSonando] = useState(false)
@@ -47,10 +47,11 @@ export default function Resultado({ abc: inicial, malos, himno, onBack }) {
     <div>
       <Volver onClick={onBack} />
       <h1>Revisa y corrige</h1>
-      {malos.length > 0
+      {externo ? <p className="box">Este código vino de fuera de la app: compáralo con tu partitura.</p>
+        : malos.length > 0
         ? <p className="box">{himno ? 'Revisa la duración de las notas en estos compases:' : 'Revisa estos compases, porque no suman 4 tiempos:'} {malos.join(', ')}.</p>
         : <p className="box">Todos los compases suman 4 tiempos. Compara igual con tu partitura.</p>}
-      <p className="mu">{himno ? 'Es solo la melodía. Compárala con tu himnario antes de practicar.' : 'Los acordes con «sug.» son sugeridos: no salieron de la foto.'}</p>
+      <p className="mu">{himno ? 'Es solo la melodía. Compárala con tu himnario antes de practicar.' : `Los acordes con «sug.» son sugeridos: no ${externo ? 'son de la partitura' : 'salieron de la foto'}.`}</p>
       <div className="hojaAbc" ref={hoja} />
       <textarea className="abc" rows="10" spellCheck="false" value={abc} onChange={(e) => { parar.current(); setSonando(false); setAbc(e.target.value) }} />
       <input placeholder="Nombre de la canción" value={nombre} onChange={(e) => setNombre(e.target.value)} />

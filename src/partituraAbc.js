@@ -5,11 +5,11 @@ const NOMBRE = { C: 'Do', D: 'Re', E: 'Mi', F: 'Fa', G: 'Sol', A: 'La', B: 'Si' 
 const SEMITONOS = [0, 2, 4, 5, 7, 9, 11]
 
 // pone el nombre debajo de cada nota, solo para dibujar
-const BEMOLES = { F: 'B', Bb: 'BE', Eb: 'BEA', Ab: 'BEAD' }
-const SOSTENIDOS = { G: 'F', D: 'FC', A: 'FCG', E: 'FCGD' }
+const BEMOLES = { F: 'B', Dm: 'B', Bb: 'BE', Gm: 'BE', Eb: 'BEA', Cm: 'BEA', Ab: 'BEAD', Fm: 'BEAD' }
+const SOSTENIDOS = { G: 'F', Em: 'F', D: 'FC', Bm: 'FC', A: 'FCG', 'F#m': 'FCG', E: 'FCGD', 'C#m': 'FCGD' }
 
 export const conNombres = (abc) => {
-  const k = abc.match(/^K:\s*(\w+)/m)?.[1]
+  const k = abc.match(/^K:\s*([A-G][#b]?m?)/m)?.[1]
   const alterada = (l) => (BEMOLES[k]?.includes(l) ? '♭' : SOSTENIDOS[k]?.includes(l) ? '♯' : '')
   return abc.split('\n').map((linea) => {
   if (/^\s*([A-Za-z]:|%)/.test(linea)) return linea

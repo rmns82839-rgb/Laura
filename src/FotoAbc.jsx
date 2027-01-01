@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import Volver from './Volver.jsx'
 import Recorte from './Recorte.jsx'
 import Resultado from './Resultado.jsx'
+import Perplexity from './Perplexity.jsx'
 import { aAbc, dudosos } from './omr/aAbc.js'
 
 export default function FotoAbc({ onBack }) {
@@ -83,6 +84,7 @@ export default function FotoAbc({ onBack }) {
       <label className="boton entero">Elegir foto o captura<input type="file" accept="image/*" onChange={cargar} hidden /></label>
       <label className="boton entero">Tomar foto<input type="file" accept="image/*" capture="environment" onChange={cargar} hidden /></label>
       {estado && <p className="box">{estado}</p>}
+      <Perplexity onLeido={(abc) => setLeido({ abc, malos: [], externo: true })} />
     </>
   )
 }
