@@ -5,7 +5,7 @@ export const MARGEN = 35 // centésimas de semitono que se aceptan como entonado
 
 // Suaviza la voz para que se vea el avance sin saltos. midi: lo que se canta; meta: semitonos desde Do
 // espera: milisegundos en la nota para lograrla. clave: cambia al pasar de nota, aunque se repita
-export function useAfinacion(midi, meta, espera = 2000, clave = meta) {
+export function useAfinacion(midi, meta, espera = 2000, clave = meta, suavizado = 180) {
   const [estado, setEstado] = useState({ dif: null, rumbo: 0, sostenido: 0 })
   const m = useRef({})
 
@@ -17,7 +17,7 @@ export function useAfinacion(midi, meta, espera = 2000, clave = meta) {
     const crudo = VUELTA((midi - (60 + meta)) * 100)
     const dt = r.antes ? ahora - r.antes : 16
     const nuevo = r.dif == null || dt > 600
-    r.dif = nuevo ? crudo : VUELTA(r.dif + VUELTA(crudo - r.dif) * (1 - Math.exp(-dt / 180)))
+    r.dif = nuevo ? crudo : VUELTA(r.dif + VUELTA(crudo - r.dif) * (1 - Math.exp(-dt / suavizado)))
     r.antes = ahora
     // el rumbo compara con la distancia de hace un momento
     if (nuevo || !r.marca) { r.marca = ahora; r.lejos = Math.abs(r.dif); r.rumbo = 0 }

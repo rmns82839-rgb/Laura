@@ -10,6 +10,7 @@ import Cercania from './Cercania.jsx'
 import { MARGEN, useAfinacion } from './useAfinacion.js'
 import { Interruptor } from './ui.jsx'
 import { cantables } from './cantables.js'
+import { aNotas } from './partitura.js'
 
 const NOMBRES = ['Do', 'Do♯', 'Re', 'Mi♭', 'Mi', 'Fa', 'Fa♯', 'Sol', 'La♭', 'La', 'Si♭', 'Si']
 
@@ -28,11 +29,13 @@ function Practica({ titulo, notas, lineas = [], hoja, compas, espera, clave, cic
   const [guardado, setI] = useRecordado(clave, primera)
   const [sola, setSola] = useRecordado('canto-sola', true)
   const [fin, setFin] = useState(false)
+  const [rapido, setRapido] = useState(() => localStorage.getItem('canto-rapido') === '1')
+  const cambiarRapido = (v) => { localStorage.setItem('canto-rapido', v ? '1' : '0'); setRapido(v) }
   const [callado, setCallado] = useState(false) // mientras suena la nota no se escucha
   const { dato, error } = usePitch()
   const i = notas[guardado]?.k !== undefined ? guardado : primera
   const meta = notas[i]
-  const { dif, rumbo, sostenido } = useAfinacion(callado ? undefined : dato?.midi, meta.k, espera, i)
+  const { dif, rumbo, sostenido } = useAfinacion(callado ? undefined : dato?.midi, meta.k, rapido ? 250 : espera, i, rapido ? 60 : 180)
   const logrado = sostenido >= 1
   const total = notas.filter((x) => x.k !== undefined).length
   const numero = notas.slice(0, i + 1).filter((x) => x.k !== undefined).length
@@ -49,7 +52,7 @@ function Practica({ titulo, notas, lineas = [], hoja, compas, espera, clave, cic
   useEffect(() => {
     if (!logrado || !sola) return
     if (!ciclo && numero === total) return setFin(true)
-    const espera = setTimeout(() => mover(1), 900)
+    const espera = setTimeout(() => mover(1), rapido ? 350 : 900)
     return () => clearTimeout(espera)
   }, [logrado, sola, i])
 
@@ -92,6 +95,9 @@ function Practica({ titulo, notas, lineas = [], hoja, compas, espera, clave, cic
         <button onClick={() => mover(1)}>Nota siguiente</button>
       </div>
       <div style={{ marginTop: 8 }}>
+        <Interruptor activo={rapido} onCambio={cambiarRapido}>Captar rápido</Interruptor>
+      </div>
+      <div style={{ marginTop: 8 }}>
         <Interruptor activo={sola} onCambio={setSola}>Pasar sola a la siguiente</Interruptor>
       </div>
       <p className="mu">Usa audífonos para que el micrófono no escuche el sonido de la app.</p>
@@ -106,8 +112,17 @@ export default function Canto({ onBack }) {
   const [canciones] = useState(cantables)
 
   if (r) {
-    const escala = notes(S[0], r).map((x) => ({ n: x.n, k: x.p }))
-    return <Practica titulo={`Canta en ${name(...r)} mayor`} notas={escala} espera={2000} clave="canto-paso" ciclo onBack={() => setR(null)} />
+    const grados = notes(S[0], r)
+    // la escala sube hasta repetir la primera nota, una octava arriba
+    const escala = [...grados, { n: grados[0].n, p: grados[0].p + 12 }].map((x) => ({ n: x.n, k: x.p }))
+    let antes = -1
+    const hoja = aNotas(escala.map((x) => x.n).join(' ')).map((x) => {
+      // las notas siempre suben en el pentagrama
+      while (x.grado <= antes) x.grado += 7
+      antes = x.grado
+      return x
+    })
+    return <Practica titulo={`Canta en ${name(...r)} mayor`} notas={escala} hoja={hoja} compas={4} espera={2000} clave="canto-paso" ciclo onBack={() => setR(null)} />
   }
   const elegida = canciones.find((c) => c.titulo === cancion)
   if (elegida) {
