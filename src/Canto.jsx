@@ -45,6 +45,7 @@ function Practica({ titulo, notas, lineas = [], hoja, compas, espera, clave, cic
   const [pulso, setPulso] = usePreferencia('canto-pulso', 70)
   const [llevado, setLlevado] = useState(0) // parte de la nota ya cantada en "Con mi voz"
   const voz = useRef({ suma: 0 })
+  const [suena, setSuena] = useState(false) // si ahora mismo se oye una nota
   const [callado, setCallado] = useState(false) // mientras suena la nota no se escucha
   const { dato, error } = usePitch((pc) => seguirVoz(pc))
   const i = notas[guardado]?.k !== undefined ? guardado : primera
@@ -76,6 +77,8 @@ function Practica({ titulo, notas, lineas = [], hoja, compas, espera, clave, cic
     const v = voz.current, ahora = performance.now()
     const dt = v.antes ? Math.min(ahora - v.antes, 60) : 0
     v.antes = ahora
+    if (pc !== null) v.sonido = ahora
+    setSuena(!!v.sonido && ahora - v.sonido < 400)
     if (avance !== 'voz' || fin || callado) return
     if (pc !== null) v.oida = ahora
     if (!v.oida || ahora - v.oida > 150 || v.nota !== i) {
@@ -93,6 +96,10 @@ function Practica({ titulo, notas, lineas = [], hoja, compas, espera, clave, cic
     if (avance !== 'voz' || !auto || fin) return
     return sostener(meta.k, segundos)
   }, [i, avance, auto, fin])
+
+  // la nota que se oye, comparada con la que toca (en cualquier octava)
+  const lejos = suena && dato ? ((((dato.midi - 60 - meta.k) % 12) + 18) % 12) - 6 : null
+  const afinado = lejos !== null && Math.abs(lejos) * 100 <= MARGEN
 
   const tocar = (k) => {
     if (k !== meta.k || fin) return
@@ -131,12 +138,15 @@ function Practica({ titulo, notas, lineas = [], hoja, compas, espera, clave, cic
       )}
       {hoja && <Hoja notas={hoja} sel={i} compas={compas} guia onElegir={(n) => { if (notas[n]?.k !== undefined) { setFin(false); setI(n) } }} />}
       {error && <p className="box">{error}</p>}
-      {avance === 'piano' && <Piano nombres activas={[meta.k]} onTecla={tocar} />}
+      {avance === 'piano' && <Piano nombres activas={[meta.k]} externas={lejos === null ? [] : [meta.k + Math.round(lejos)]} onTecla={tocar} />}
       {avance !== 'afinando' && (
         <div className="box c">
           <small>Nota {numero} de {total}</small>
           <div className="big">{meta.n}</div>
           <p><b>{fin ? '¡Canción completa!' : avance === 'voz' ? 'Canta y la canción te sigue' : 'Toca la tecla marcada'}</b></p>
+          <p className={afinado ? 'oida si' : 'oida'}>
+            {lejos === null ? 'Estás cantando: —' : <>Estás cantando: <b>{dato.nota}</b> · {afinado ? '✓ Afinado' : lejos > 0 ? '▼ Baja' : '▲ Sube'}</>}
+          </p>
           {avance === 'voz' && <div className="sostener"><i style={{ width: `${llevado * 100}%` }} /></div>}
         </div>
       )}
