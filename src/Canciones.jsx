@@ -8,6 +8,7 @@ import Pentagrama from './Pentagrama.jsx'
 import Volver from './Volver.jsx'
 import Compartidas from './Compartidas.jsx'
 import Perplexity from './Perplexity.jsx'
+import VistaAcordes from './VistaAcordes.jsx'
 import * as nube from './nube.js'
 
 const CLAVE = 'mis-canciones'
@@ -93,6 +94,11 @@ export default function Canciones({ onBack }) {
       setConPerplexity(false)
       setAviso(`Melodía puesta: ${a.cuantas} notas. Revísala con «Editar en pentagrama» y luego guarda.`)
     }
+    const ponerAcordes = (texto) => {
+      cambiar({ texto })
+      setConPerplexity(false)
+      setAviso('Acordes puestos. Compáralos con tu himnario en la vista previa y luego guarda.')
+    }
     const terminar = async (paraTodos) => {
       // si falta el nombre, se lleva hasta ese cuadro
       if (!form.titulo.trim()) { campoNombre.current.focus(); return campoNombre.current.scrollIntoView({ block: 'center' }) }
@@ -122,9 +128,9 @@ export default function Canciones({ onBack }) {
         <h1>{form.id ? 'Editar canción' : 'Nueva canción'}</h1>
         <input ref={campoNombre} placeholder="Nombre del himno o coro" value={form.titulo} onChange={(e) => cambiar({ titulo: e.target.value })} />
         <p className="mu">También puedes pegar una partitura en formato ABC.</p>
-        <button className="main" onClick={() => setConPerplexity(!conPerplexity)}>{conPerplexity ? 'Cerrar Perplexity' : 'Completar con Perplexity'}</button>
+        <button className="main" onClick={() => { setAviso(''); setConPerplexity(!conPerplexity) }}>{conPerplexity ? 'Cerrar Perplexity' : 'Completar con Perplexity'}</button>
         {conPerplexity && (
-          <Perplexity clave="perplexity-form" usar="Poner en la canción" onLeido={dePerplexity}
+          <Perplexity clave="perplexity-form" usar="Poner en la canción" onLeido={dePerplexity} onAcordes={ponerAcordes}
             cancion={form.titulo.replace(/^\d+\.\s*/, '')} />
         )}
         {aviso && <p className="box" aria-live="polite">{aviso}</p>}
@@ -133,6 +139,7 @@ export default function Canciones({ onBack }) {
           onChange={(e) => escribir('texto', e.target.value)} />
         <p className="mu">Como en el libro, o con cada acorde entre corchetes antes de su sílaba.</p>
         {acordes.errores.length > 0 && <p className="box">No entiendo: {acordes.errores.join(', ')}</p>}
+        <VistaAcordes pasos={acordes.pasos} lineas={acordes.lineas} />
         <h2>2. Melodía</h2>
         <button className="main" disabled={malaMelodia} onClick={() => setPentagrama(true)}>Editar en pentagrama</button>
         <textarea rows="5" placeholder="Sol La Si Do' -" value={form.melodia} onChange={(e) => escribir('melodia', e.target.value)} />

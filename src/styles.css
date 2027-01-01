@@ -93,3 +93,4 @@ a.boton{color:inherit;text-decoration:none}
 .tocar .tono{margin:0 0 6px}.tono button{min-height:38px;padding:2px}
 @media (orientation:landscape) and (max-height:600px){.tocar .tono{margin:0}.tocar .tono button{min-height:28px;font-size:13px}}
 @media (orientation:landscape) and (max-height:600px){.barras>.juegos+.fuentes+.tono{grid-column:1/-1}.barras>.tono{align-self:stretch}.tocar .hojas{max-height:24vh}.tocar .hojas svg{max-height:23vh}}
+.vista .renglon{display:flex;flex-wrap:wrap;column-gap:.35em;margin-bottom:6px}.vista .pal{display:inline-flex;white-space:nowrap}.vista .sil{display:inline-flex;flex-direction:column;align-items:flex-start}.vista .sil b{color:#4b3fc4;font-size:13px;padding-right:4px}
