@@ -15,17 +15,29 @@ button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--
 .w,.b{cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
 .w{flex-direction:column;align-items:center;justify-content:flex-end;min-width:0}.w small{color:#555;font-size:11px}
 .w:active{background:#d8d4ff}.b:active{background:#5a50b0}
-.tocable .w,.tocable .b{touch-action:none}
-.tocable{height:240px;margin-bottom:10px}.tocable .b{height:145px}
+.w,.b{touch-action:none;-webkit-touch-callout:none}
+.piano{height:200px}.piano .b{height:60%}
+.tocar .piano{height:260px}
 .guia{width:9px;height:9px;border-radius:5px;background:var(--ac);margin-bottom:4px;flex:none}
 .fijo{position:sticky;top:0;z-index:2;background:var(--bg);padding:6px 0}
 .notas{display:grid;gap:4px;margin-top:6px}.notas .box{padding:6px 0;font-size:14px}
 .box.sel{background:var(--ac);border-color:var(--ac);color:#fff}
 .nw{white-space:nowrap}button:disabled{opacity:.4}
+.cabeza{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"a b" "t t";gap:8px}
+.cabeza>:nth-child(1){grid-area:a}.cabeza>:nth-child(2){grid-area:b}.cabeza h1{grid-area:t}
+/* Celular acostado: el piano llena la pantalla */
 @media (orientation:landscape) and (max-height:600px){
- main{max-width:none;padding:8px max(12px,env(safe-area-inset-left))}
- h1{font-size:1.1rem;margin:4px 0}button{min-height:44px;padding:6px}
- .detalle{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
- .piano{height:130px}.piano .b{height:78px}
- .tocar .piano{height:calc(100dvh - 160px);min-height:150px}.tocar .piano .b{height:60%}.tocar p{display:none}
+ main{max-width:none}
+ .pantalla{position:fixed;inset:0;z-index:5;background:var(--bg);display:flex;flex-direction:column;gap:6px;padding:6px max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left))}
+ .cabeza{grid-template-columns:1fr auto 1fr;grid-template-areas:"a t b";align-items:center}
+ .cabeza button{min-height:36px;padding:2px 6px}.cabeza h1{font-size:1rem;margin:0}
+ .detalle,.fijo{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px}
+ .fijo{position:static;padding:0}.fijo p{display:none}
+ .panel{order:-1}.panel>h2,.panel>p,.panel>.box,.panel>.acciones{display:none}
+ .sin-acordes .panel>.acciones{display:grid}
+ .panel button{min-height:38px;padding:2px;line-height:1.15;font-size:14px}
+ .acordes{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}.acordes small,.acordes br{display:none}
+ .pantalla .piano{flex:1;height:auto;min-height:0;margin:0}
+ .pantalla .notas{margin:0}.pantalla .notas .box{padding:3px 0}
+ .tocar .g3 button{min-height:36px;padding:2px}.tocar p{display:none}
 }

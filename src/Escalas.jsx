@@ -58,10 +58,9 @@ export default function Escalas({ onBack }) {
   const enAcorde = new Set(c?.t.map((x) => x.n))
 
   return (
-    <>
-      <Volver onClick={() => { setR(null); setCh(null) }} />
-      <h1>{titulo}</h1>
-      <div className="detalle">
+    <div className="pantalla">
+      <Volver onClick={() => { setR(null); setCh(null) }} titulo={titulo} />
+      <div className={`detalle ${lista.length ? '' : 'sin-acordes'}`}>
         <div className="fijo">
           <p className="mu">{c ? `Acorde ${c.nombre}: toca las 3 teclas a la vez.` : 'Sigue los números. La naranja es la principal.'}</p>
           <Piano lista={visibles} guia={c ? n : []} />
@@ -69,8 +68,8 @@ export default function Escalas({ onBack }) {
             {n.map((x, i) => <div key={i} className={`box c ${enAcorde.has(x.n) ? 'sel' : ''}`}><b>{x.n}</b></div>)}
           </div>
         </div>
-        <div>
-          <div className="g g2">
+        <div className="panel">
+          <div className="g g2 acciones">
             <button className="main" onClick={() => play((c ? visibles : seq).map((x) => x.p), !!c)}>
               {c ? '▶ Escuchar acorde' : '▶ Escuchar escala'}
             </button>
@@ -80,13 +79,13 @@ export default function Escalas({ onBack }) {
             <>
               <h2>Acordes para acompañarte</h2>
               <p className="mu">Empieza con los grados 1, 4 y 5. La «m» significa menor.</p>
-              <div className="g g4">
+              <div className="g g4 acordes">
                 {lista.map((x, i) => (
                   <button key={i} className={ch === i ? 'on' : ''} onClick={() => { setCh(i); play(x.t.map((q) => q.p), true) }}>
                     <small>{i + 1}</small><br /><b>{x.nombre}</b>
                   </button>
                 ))}
-                <button className={ch === null ? 'on' : ''} onClick={() => setCh(null)}><b>Escala completa</b></button>
+                <button className={ch === null ? 'on' : ''} onClick={() => { setCh(null); play(seq.map((x) => x.p)) }}><b>Escala completa</b></button>
               </div>
             </>
           )}
@@ -96,6 +95,6 @@ export default function Escalas({ onBack }) {
           </div>
         </div>
       </div>
-    </>
+    </div>
   )
 }
