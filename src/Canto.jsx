@@ -1,5 +1,5 @@
 import { useRecordado } from './useRecordado.js'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { S, name, notes, roots } from './teoria.js'
 import { play } from './audio.js'
 import { usePitch } from './usePitch.js'
@@ -7,41 +7,90 @@ import { Medidor } from './Detector.jsx'
 import Volver from './Volver.jsx'
 import Cercania from './Cercania.jsx'
 import { MARGEN, useAfinacion } from './useAfinacion.js'
+import { Interruptor } from './ui.jsx'
+import { cantables } from './cantables.js'
 
-function Practica({ r, onBack }) {
-  const escala = notes(S[0], r)
-  const [i, setI] = useRecordado('canto-paso', 0)
+const NOMBRES = ['Do', 'Do♯', 'Re', 'Mi♭', 'Mi', 'Fa', 'Fa♯', 'Sol', 'La♭', 'La', 'Si♭', 'Si']
+
+function consejo(dif, sostenido) {
+  if (dif === null) return 'Canta la nota'
+  if (sostenido >= 1) return '¡Lo lograste!'
+  const lejos = Math.abs(dif)
+  if (lejos <= MARGEN) return '¡Entonado! Sostenla'
+  const verbo = dif > 0 ? 'Baja' : 'Sube'
+  return lejos <= 100 ? `Casi: ${verbo.toLowerCase()} un poquito` : lejos <= 300 ? `${verbo} un poco la voz` : `${verbo} mucho la voz`
+}
+
+// notas: [{ n: 'Do', k: 0 }]; un silencio va sin k
+function Practica({ titulo, notas, lineas = [], espera, clave, ciclo, onBack }) {
+  const primera = notas.findIndex((x) => x.k !== undefined)
+  const [guardado, setI] = useRecordado(clave, primera)
+  const [sola, setSola] = useRecordado('canto-sola', true)
+  const [fin, setFin] = useState(false)
+  const [callado, setCallado] = useState(false) // mientras suena la nota no se escucha
   const { dato, error } = usePitch()
-  const meta = escala[i]
-  // distancia en cents a la nota pedida, en cualquier octava
-  const { dif, rumbo, sostenido } = useAfinacion(dato?.midi, meta.p)
-  const mensaje = dif === null ? 'Canta la nota'
-    : sostenido >= 1 ? '¡Lo lograste!'
-    : Math.abs(dif) <= MARGEN ? '¡Entonado! Sostenla'
-    : dif > 0 ? 'Baja un poco la voz' : 'Sube un poco la voz'
+  const i = notas[guardado]?.k !== undefined ? guardado : primera
+  const meta = notas[i]
+  const { dif, rumbo, sostenido } = useAfinacion(callado ? undefined : dato?.midi, meta.k, espera, i)
+  const logrado = sostenido >= 1
+  const total = notas.filter((x) => x.k !== undefined).length
+  const numero = notas.slice(0, i + 1).filter((x) => x.k !== undefined).length
+
+  // siguiente nota con sonido; los silencios se saltan
+  const mover = (paso) => {
+    setFin(false)
+    let n = i
+    do n = (n + paso + notas.length) % notas.length
+    while (notas[n].k === undefined)
+    setI(n)
+  }
+
+  useEffect(() => {
+    if (!logrado || !sola) return
+    if (!ciclo && numero === total) return setFin(true)
+    const espera = setTimeout(() => mover(1), 900)
+    return () => clearTimeout(espera)
+  }, [logrado, sola, i])
+
+  useEffect(() => {
+    if (!callado) return
+    const t = setTimeout(() => setCallado(false), 1100)
+    return () => clearTimeout(t)
+  }, [callado])
+
+  const linea = notas.slice(0, i + 1).reduce((n, p) => p.linea ?? n, 0)
 
   return (
     <>
       <Volver onClick={onBack} />
-      <h1>Canta en {name(...r)} mayor</h1>
+      <h1>{titulo}</h1>
+      {lineas.length > 0 && (
+        <div className="letra">
+          <p>{lineas[linea].map((x, n) => <span key={n} className={x.paso === i ? 'canta' : ''}>{x.texto}</span>)}</p>
+          <small>{lineas[linea + 1]?.map((x) => x.texto).join('')}</small>
+        </div>
+      )}
       {error && <p className="box">{error}</p>}
       <div className="box c">
-        <small>Nota {i + 1} de {escala.length}</small>
+        <small>Nota {numero} de {total}</small>
         <div className="big">{meta.n}</div>
         <p className="mu">Estás cantando: <b>{dato?.nota ?? '—'}</b></p>
         <Cercania dif={dif} />
         <div className="extremos"><span>Lejos</span><span>En la nota</span></div>
         <p className="rumbo" aria-live="polite">{dif === null || Math.abs(dif) <= MARGEN ? '' : rumbo > 0 ? '▲ Te estás acercando' : rumbo < 0 ? '▼ Te estás alejando' : ''}</p>
         <Medidor zona margen={MARGEN} cents={dif === null ? 0 : Math.max(-50, Math.min(50, dif))} />
-        <small>Lleva la aguja a la zona verde</small>
-        <p><b>{mensaje}</b></p>
+        <p><b>{fin ? '¡Canción completa!' : consejo(dif, sostenido)}</b></p>
         <div className="sostener"><i style={{ width: `${sostenido * 100}%` }} /></div>
-        <small>{sostenido >= 1 ? 'Nota completada' : sostenido > 0 ? `Sostenla: ${Math.round(sostenido * 100)} %` : 'Esta barra se llena en la zona verde'}</small>
+        <small>{logrado ? 'Nota completada' : sostenido > 0 ? `Sostenla: ${Math.round(sostenido * 100)} %` : 'Esta barra se llena en la zona verde'}</small>
       </div>
-      <button className="main" onClick={() => play([meta.p])}>▶ Escuchar la nota</button>
-      <div className="g g2" style={{ marginTop: 12 }}>
-        <button onClick={() => setI((i + escala.length - 1) % escala.length)}>Nota anterior</button>
-        <button onClick={() => setI((i + 1) % escala.length)}>Nota siguiente</button>
+      {fin && <button className="main" onClick={() => { setFin(false); setI(primera) }}>Empezar otra vez</button>}
+      <button className="main" onClick={() => { setCallado(true); play([meta.k]) }}>▶ Escuchar la nota</button>
+      <div className="g g2" style={{ marginTop: 8 }}>
+        <button onClick={() => mover(-1)}>Nota anterior</button>
+        <button onClick={() => mover(1)}>Nota siguiente</button>
+      </div>
+      <div style={{ marginTop: 8 }}>
+        <Interruptor activo={sola} onCambio={setSola}>Pasar sola a la siguiente</Interruptor>
       </div>
       <p className="mu">Usa audífonos para que el micrófono no escuche el sonido de la app.</p>
     </>
@@ -50,15 +99,43 @@ function Practica({ r, onBack }) {
 
 export default function Canto({ onBack }) {
   const [r, setR] = useRecordado('canto-tono', null)
-  if (r) return <Practica r={r} onBack={() => setR(null)} />
+  const [cancion, setCancion] = useRecordado('canto-cancion', null)
+  const [modo, setModo] = useRecordado('canto-modo', 'escala')
+  const [canciones] = useState(cantables)
+
+  if (r) {
+    const escala = notes(S[0], r).map((x) => ({ n: x.n, k: x.p }))
+    return <Practica titulo={`Canta en ${name(...r)} mayor`} notas={escala} espera={2000} clave="canto-paso" ciclo onBack={() => setR(null)} />
+  }
+  const elegida = canciones.find((c) => c.titulo === cancion)
+  if (elegida) {
+    const notas = elegida.pasos.map((p) => ({ n: p.k.length ? NOMBRES[p.k[0] % 12] : '', k: p.k[0], linea: p.linea }))
+    return <Practica titulo={elegida.titulo} notas={notas} lineas={elegida.lineas} espera={700} clave={`canto:${elegida.titulo}`} onBack={() => setCancion(null)} />
+  }
   return (
     <>
       <Volver onClick={onBack} />
       <h1>Entona tu voz</h1>
-      <p>Elige el tono que quieres practicar.</p>
-      <div className="g g3">
-        {roots(S[0]).map(({ r: x }) => <button key={x.join()} onClick={() => setR(x)}><b>{name(...x)}</b></button>)}
+      <div className="segmentos">
+        <button className={modo === 'escala' ? 'on' : ''} onClick={() => setModo('escala')}>Una escala</button>
+        <button className={modo === 'cancion' ? 'on' : ''} onClick={() => setModo('cancion')}>Una canción</button>
       </div>
+      {modo === 'escala' ? (
+        <>
+          <p>Elige el tono que quieres practicar.</p>
+          <div className="g g3">
+            {roots(S[0]).map(({ r: x }) => <button key={x.join()} onClick={() => setR(x)}><b>{name(...x)}</b></button>)}
+          </div>
+        </>
+      ) : (
+        <>
+          <p>La canción avanza cuando entonas cada nota.</p>
+          <div className="g">
+            {canciones.map((c) => <button key={c.titulo} onClick={() => setCancion(c.titulo)}><b>{c.titulo}</b></button>)}
+          </div>
+          <p className="mu">Aquí salen las que tienen melodía.</p>
+        </>
+      )}
     </>
   )
 }
