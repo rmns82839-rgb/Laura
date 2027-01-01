@@ -51,6 +51,11 @@ button.enlace{min-height:0;padding:2px 8px;font-size:13px}
 .boton{display:grid;place-items:center;min-height:44px;border:1px solid var(--ln);border-radius:12px;background:var(--card);text-align:center;cursor:pointer}
 .boton.entero{margin:8px 0}
 .foto{max-height:30vh;overflow:auto;border:1px solid #ccc;border-radius:10px;background:#fff;margin-top:8px}.foto img{display:block;max-width:none}
+.recorte{position:relative;overflow:hidden;border:1px solid var(--ln);border-radius:10px;background:#fff}.recorte img{display:block;width:100%}
+.recorte div{position:absolute;border:2px solid var(--ac);box-shadow:0 0 0 2000px rgba(0,0,0,.45);box-sizing:border-box}
+.corte{display:grid;text-align:center}.corte input{width:100%}
+.hojaAbc{background:#fff;color:#111;border:1px solid var(--ln);border-radius:10px;padding:4px;max-height:50vh;overflow:auto}
+textarea.abc{font-family:monospace;font-size:13px;margin-top:8px}
 .cabeza{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"a b" "t t";gap:8px}
 .cabeza>:nth-child(1){grid-area:a}.cabeza>:nth-child(2){grid-area:b}.cabeza h1{grid-area:t}
 /* Celular acostado: el piano llena la pantalla */

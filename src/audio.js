@@ -36,8 +36,8 @@ export function tecla(p) {
 addEventListener('pointerup', () => ctx?.state !== 'running' && audio())
 
 // Nota que suena lo que dura y se suelta suave. Devuelve una función para cortarla.
-export function sostener(p, segundos = 8) {
-  const c = audio(), t = c.currentTime, g = c.createGain()
+export function sostener(p, segundos = 8, cuando) {
+  const c = audio(), t = cuando ?? c.currentTime, g = c.createGain()
   const fin = t + Math.max(0.12, segundos)
   g.gain.setValueAtTime(0, t)
   g.gain.linearRampToValueAtTime(0.28, t + 0.02)

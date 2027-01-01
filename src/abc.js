@@ -38,9 +38,12 @@ function figuras(tiempos) {
 
 const TOKEN = /"([^"]*)"|\[[A-Za-z]:[^\]]*\]|![^!]*!|\{[^}]*\}|(\|:|:\||\|\]|\[\||\|\||\||::)|\[?([1-9])(?![\d/])|\(\d|\[((?:[\^_=]*[A-Ga-g][,']*[\d/]*)+)\]([\d/]*)|([\^_=]*)([A-Ga-gzx])([,']*)([\d/]*)|([<>])|(-)/g
 
-export function leerAbc(texto) {
-  let L = null, M = '4/4', Q = null, titulo = '', K = {}, voz = null, vozActual = null
+// voz: 0 la primera (derecha), 1 la segunda. crudo: sin ajustar al rango del pentagrama
+export function leerAbc(texto, { voz: cual = 0, crudo = false } = {}) {
+  let L = null, M = '4/4', Q = null, titulo = '', K = {}, vozActual = null
   let musica = '', silabas = []
+  const voces = []
+  const elegida = (v) => { if (!voces.includes(v)) voces.push(v); return voces.indexOf(v) === cual }
   for (let linea of texto.split('\n')) {
     linea = linea.replace(/(^|[^\\])%.*/, '$1').trim()
     const campo = linea.match(/^([A-Za-z]):(.*)$/)
@@ -52,7 +55,7 @@ export function leerAbc(texto) {
       if (c === 'Q') Q = +(v.match(/(\d+)\s*$/)?.[1] ?? 0) || null
       if (c === 'K') K = armadura(v)
       if (c === 'V') vozActual = v.trim().split(/\s+/)[0]
-      if (c === 'w' && vozActual === voz) silabas.push(...(v.match(/[^\s-]+-?|\*/g) ?? []))
+      if (c === 'w' && voces.indexOf(vozActual) === cual) silabas.push(...(v.match(/[^\s-]+-?|\*/g) ?? []))
       continue
     }
     // separa las voces escritas en la misma línea como [V:1]
@@ -60,8 +63,7 @@ export function leerAbc(texto) {
       const v = trozo.match(/^\[V:\s*([^\s\]]+)/)
       if (v) vozActual = v[1]
       else if (trozo.trim()) {
-        voz ??= vozActual
-        if (vozActual === voz) musica += trozo + ' '
+        if (elegida(vozActual)) musica += trozo + ' '
       }
     })
   }
@@ -115,6 +117,8 @@ export function leerAbc(texto) {
       roto = corte === '>' ? 0.5 : 1.5
     } else if (liga) ligada = true
   }
+
+  if (crudo) return { notas, pulso: Q }
 
   // lleva la melodía al rango del pentagrama (Do a Si agudo) moviendo octavas
   const alturas = notas.filter((n) => !n.silencio).map((n) => n.grado)

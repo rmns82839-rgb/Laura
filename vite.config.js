@@ -8,6 +8,12 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['apple-touch-icon.png'],
+      workbox: {
+        // el lector de partituras pesa mucho: se baja la primera vez que se usa y queda guardado
+        globIgnores: ['vendor/**'],
+        maximumFileSizeToCacheInBytes: 3000000,
+        runtimeCaching: [{ urlPattern: /\/vendor\//, handler: 'CacheFirst', options: { cacheName: 'lector' } }],
+      },
       manifest: {
         name: 'Laura',
         short_name: 'Laura',

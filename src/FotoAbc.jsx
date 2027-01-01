@@ -1,0 +1,69 @@
+import { useEffect, useRef, useState } from 'react'
+import Volver from './Volver.jsx'
+import Recorte from './Recorte.jsx'
+import Resultado from './Resultado.jsx'
+import { aAbc, dudosos } from './omr/aAbc.js'
+
+export default function FotoAbc({ onBack }) {
+  const [foto, setFoto] = useState(null) // Image cargada
+  const [leido, setLeido] = useState(null) // { abc, malos }
+  const [estado, setEstado] = useState('')
+  const lector = useRef(null)
+  useEffect(() => () => lector.current?.terminate(), [])
+
+  const cargar = (e) => {
+    const archivo = e.target.files[0]
+    e.target.value = ''
+    if (!archivo) return
+    const img = new Image()
+    img.onload = () => { setEstado(''); setFoto(img) }
+    img.onerror = () => setEstado('No pude abrir esa imagen.')
+    img.src = URL.createObjectURL(archivo)
+  }
+
+  // zona: { x, y, w, h } en fracciones de la imagen
+  const leer = (zona) => {
+    const sx = zona.x * foto.width, sy = zona.y * foto.height, sw = zona.w * foto.width, sh = zona.h * foto.height
+    const f = Math.min(1, 2200 / Math.max(sw, sh))
+    const lienzo = document.createElement('canvas')
+    lienzo.width = Math.round(sw * f); lienzo.height = Math.round(sh * f)
+    const ctx = lienzo.getContext('2d', { willReadFrequently: true })
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, lienzo.width, lienzo.height)
+    ctx.drawImage(foto, sx, sy, sw, sh, 0, 0, lienzo.width, lienzo.height)
+    const { data } = ctx.getImageData(0, 0, lienzo.width, lienzo.height)
+    const d = new Uint8Array(lienzo.width * lienzo.height)
+    for (let i = 0; i < d.length; i++) d[i] = Math.round(0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2])
+
+    lector.current ??= new Worker(new URL('./omr/worker.js', import.meta.url))
+    setEstado('Leyendo la partitura… La primera vez tarda más.')
+    lector.current.onmessage = ({ data }) => {
+      if (data.error) return setEstado(data.error)
+      setEstado('')
+      setLeido({ abc: aAbc(data.resultado), malos: dudosos(data.resultado) })
+    }
+    lector.current.onerror = () => { lector.current = null; setEstado('El lector se detuvo. Recorta una parte más pequeña e intenta de nuevo.') }
+    lector.current.postMessage({ w: lienzo.width, h: lienzo.height, d })
+  }
+  const ocupado = estado.startsWith('Leyendo')
+
+  if (leido) return <Resultado {...leido} onBack={() => setLeido(null)} />
+
+  if (foto) {
+    return (
+      <Recorte foto={foto} estado={estado} ocupado={ocupado} onLeer={leer}
+        onBack={() => { lector.current?.terminate(); lector.current = null; setEstado(''); setFoto(null) }} />
+    )
+  }
+
+  return (
+    <>
+      <Volver onClick={onBack} />
+      <h1>Foto a partitura</h1>
+      <p className="mu">Funciona con partituras impresas, derechas y sencillas: piano en clave de sol y de fa, compás 4/4, de redondas a corcheas.</p>
+      <p className="mu">No lee letra, sostenidos ni bemoles. Revisa siempre el resultado.</p>
+      <label className="boton entero">Elegir foto o captura<input type="file" accept="image/*" onChange={cargar} hidden /></label>
+      <label className="boton entero">Tomar foto<input type="file" accept="image/*" capture="environment" onChange={cargar} hidden /></label>
+      {estado && <p className="box">{estado}</p>}
+    </>
+  )
+}
