@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { CLASICAS, HIMNARIO, leer } from './canciones.js'
 import Guia from './Guia.jsx'
+import { esAbc, leerAbc } from './abc.js'
 import Pentagrama from './Pentagrama.jsx'
 import Volver from './Volver.jsx'
 
@@ -15,6 +16,7 @@ export default function Canciones({ onBack }) {
   const [form, setForm] = useState(null)
   const [borrar, setBorrar] = useState(false)
   const [pentagrama, setPentagrama] = useState(false)
+  const [aviso, setAviso] = useState('')
 
   const guardar = (lista) => {
     setMias(lista)
@@ -23,6 +25,7 @@ export default function Canciones({ onBack }) {
 
   // abre el formulario; un himno del libro se guarda como copia propia
   const editar = (c) => {
+    setAviso('')
     setActual(null)
     // las canciones de solo melodía van en el segundo cuadro
     c = { ...c, nuevoId: String(Date.now()) }
@@ -53,19 +56,36 @@ export default function Canciones({ onBack }) {
     const hayAlgo = acordes.pasos.length > 0 || melodia.pasos.length > 0
     const listo = form.titulo.trim() && hayAlgo && !acordes.errores.length && !malaMelodia
     const cambiar = (x) => { setForm({ ...form, ...x }); setBorrar(false) }
+    // al pegar una partitura ABC en cualquier cuadro se reparte sola
+    const escribir = (campo, valor) => {
+      setAviso('')
+      if (valor.length - form[campo].length < 20 || !esAbc(valor)) return cambiar({ [campo]: valor })
+      const a = leerAbc(valor)
+      if (!a.cuantas) return cambiar({ [campo]: valor })
+      cambiar({
+        titulo: form.titulo || a.titulo,
+        melodia: a.melodia,
+        texto: campo === 'texto' || !form.texto.trim() ? a.acordes : form.texto,
+        pulso: a.pulso ?? form.pulso,
+        compas: a.compas ?? form.compas,
+      })
+      setAviso(`Partitura leída: ${a.cuantas} notas. Toca «Editar en pentagrama» para revisarla.`)
+    }
     return (
       <>
         <Volver onClick={() => { setForm(null); setBorrar(false) }} />
         <h1>{form.id ? 'Editar canción' : 'Nueva canción'}</h1>
         <input placeholder="Nombre del himno o coro" value={form.titulo} onChange={(e) => cambiar({ titulo: e.target.value })} />
+        <p className="mu">También puedes pegar una partitura en formato ABC.</p>
+        {aviso && <p className="box">{aviso}</p>}
         <h2>1. Letra y acordes</h2>
         <textarea rows="7" placeholder="[Sol]Primera línea [Do]de la letra" value={form.texto}
-          onChange={(e) => cambiar({ texto: e.target.value })} />
+          onChange={(e) => escribir('texto', e.target.value)} />
         <p className="mu">Como en el libro, o con cada acorde entre corchetes antes de su sílaba.</p>
         {acordes.errores.length > 0 && <p className="box">No entiendo: {acordes.errores.join(', ')}</p>}
         <h2>2. Melodía</h2>
         <button className="main" disabled={malaMelodia} onClick={() => setPentagrama(true)}>Editar en pentagrama</button>
-        <textarea rows="5" placeholder="Sol La Si Do' -" value={form.melodia} onChange={(e) => cambiar({ melodia: e.target.value })} />
+        <textarea rows="5" placeholder="Sol La Si Do' -" value={form.melodia} onChange={(e) => escribir('melodia', e.target.value)} />
         <p className="mu">Solo las notas. "-" alarga una nota y Do' es el Do agudo.</p>
         {malaMelodia && <p className="box">En la melodía deja solo notas, sin letra ni acordes como Am.</p>}
         <button className="main" disabled={!listo} onClick={() => {
@@ -96,7 +116,7 @@ export default function Canciones({ onBack }) {
     <>
       <Volver onClick={onBack} />
       <h1>Canciones</h1>
-      <button className="main" onClick={() => setForm({ titulo: '', texto: '', melodia: '', nuevoId: String(Date.now()) })}>+ Agregar canción</button>
+      <button className="main" onClick={() => { setAviso(''); setForm({ titulo: '', texto: '', melodia: '', nuevoId: String(Date.now()) }) }}>+ Agregar canción</button>
       {mias.length > 0 && <h2>Mis canciones</h2>}
       <div className="g">
         {mias.map((c) => (
