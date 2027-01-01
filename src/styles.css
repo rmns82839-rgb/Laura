@@ -143,3 +143,6 @@ textarea.abc{font-family:monospace;font-size:13px}
 .sostener{height:8px;border-radius:4px;background:var(--ln);overflow:hidden;margin:6px 0}.sostener i{display:block;height:100%;background:#1f9d55}
 .rumbo{font-weight:700;min-height:22px}
 .meter.zona::before{content:"";position:absolute;left:15%;width:70%;top:0;bottom:0;border-radius:6px;background:rgba(31,157,85,.25)}.sostener{height:14px;border-radius:7px}.sostener i{transition:width .1s}
+.apagada .silaba,.apagada .nombre{opacity:.55}
+.canta-cancion .hojas{max-height:138px;scroll-behavior:smooth;margin-bottom:8px}
+.canta-cancion .big{font-size:2.4rem}.canta-cancion .cercania{height:38px;margin-top:4px}.canta-cancion .box{padding:8px 10px}.canta-cancion .box p{margin:3px 0}

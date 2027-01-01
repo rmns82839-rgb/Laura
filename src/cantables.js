@@ -2,6 +2,7 @@
 import { CLASICAS, leer } from './canciones.js'
 import { copiaGuardada } from './nube.js'
 import { transportar } from './transportar.js'
+import { aNotas } from './partitura.js'
 
 const leerLocal = (k, vacio) => { try { return JSON.parse(localStorage.getItem(k)) ?? vacio } catch { return vacio } }
 
@@ -11,8 +12,8 @@ function preparar(c) {
   const { pasos, lineas } = leer(melodia, 'notas')
   // respeta el tono que se le dejó a la canción
   const tono = +leerLocal(`tono:${c.titulo}`, 0) || 0
-  const subidos = transportar(pasos, null, tono).pasos
-  return subidos.some((p) => p.k.length) ? { titulo: c.titulo, pasos: subidos, lineas } : null
+  const subidos = transportar(pasos, aNotas(melodia), tono)
+  return subidos.pasos.some((p) => p.k.length) ? { titulo: c.titulo, pasos: subidos.pasos, hoja: subidos.notas, compas: c.compas ?? 4, lineas } : null
 }
 
 export function cantables() {

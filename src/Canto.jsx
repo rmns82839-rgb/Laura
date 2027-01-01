@@ -5,6 +5,7 @@ import { play } from './audio.js'
 import { usePitch } from './usePitch.js'
 import { Medidor } from './Detector.jsx'
 import Volver from './Volver.jsx'
+import Hoja from './Hoja.jsx'
 import Cercania from './Cercania.jsx'
 import { MARGEN, useAfinacion } from './useAfinacion.js'
 import { Interruptor } from './ui.jsx'
@@ -22,7 +23,7 @@ function consejo(dif, sostenido) {
 }
 
 // notas: [{ n: 'Do', k: 0 }]; un silencio va sin k
-function Practica({ titulo, notas, lineas = [], espera, clave, ciclo, onBack }) {
+function Practica({ titulo, notas, lineas = [], hoja, compas, espera, clave, ciclo, onBack }) {
   const primera = notas.findIndex((x) => x.k !== undefined)
   const [guardado, setI] = useRecordado(clave, primera)
   const [sola, setSola] = useRecordado('canto-sola', true)
@@ -61,7 +62,7 @@ function Practica({ titulo, notas, lineas = [], espera, clave, ciclo, onBack }) 
   const linea = notas.slice(0, i + 1).reduce((n, p) => p.linea ?? n, 0)
 
   return (
-    <>
+    <div className={hoja ? 'canta-cancion' : ''}>
       <Volver onClick={onBack} />
       <h1>{titulo}</h1>
       {lineas.length > 0 && (
@@ -70,6 +71,7 @@ function Practica({ titulo, notas, lineas = [], espera, clave, ciclo, onBack }) 
           <small>{lineas[linea + 1]?.map((x) => x.texto).join('')}</small>
         </div>
       )}
+      {hoja && <Hoja notas={hoja} sel={i} compas={compas} guia onElegir={(n) => { if (notas[n]?.k !== undefined) { setFin(false); setI(n) } }} />}
       {error && <p className="box">{error}</p>}
       <div className="box c">
         <small>Nota {numero} de {total}</small>
@@ -93,7 +95,7 @@ function Practica({ titulo, notas, lineas = [], espera, clave, ciclo, onBack }) 
         <Interruptor activo={sola} onCambio={setSola}>Pasar sola a la siguiente</Interruptor>
       </div>
       <p className="mu">Usa audífonos para que el micrófono no escuche el sonido de la app.</p>
-    </>
+    </div>
   )
 }
 
@@ -110,7 +112,7 @@ export default function Canto({ onBack }) {
   const elegida = canciones.find((c) => c.titulo === cancion)
   if (elegida) {
     const notas = elegida.pasos.map((p) => ({ n: p.k.length ? NOMBRES[p.k[0] % 12] : '', k: p.k[0], linea: p.linea }))
-    return <Practica titulo={elegida.titulo} notas={notas} lineas={elegida.lineas} espera={700} clave={`canto:${elegida.titulo}`} onBack={() => setCancion(null)} />
+    return <Practica titulo={elegida.titulo} notas={notas} lineas={elegida.lineas} hoja={elegida.hoja} compas={elegida.compas} espera={700} clave={`canto:${elegida.titulo}`} onBack={() => setCancion(null)} />
   }
   return (
     <>
