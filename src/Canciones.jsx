@@ -6,6 +6,8 @@ import { esAbc, leerAbc } from './abc.js'
 import { aNotas } from './partitura.js'
 import Pentagrama from './Pentagrama.jsx'
 import Volver from './Volver.jsx'
+import Compartidas from './Compartidas.jsx'
+import * as nube from './nube.js'
 
 const CLAVE = 'mis-canciones'
 const cargar = () => {
@@ -19,6 +21,7 @@ export default function Canciones({ onBack }) {
   const [borrar, setBorrar] = useState(false)
   const [pentagrama, setPentagrama] = useRecordado('pentagrama', false)
   const [aviso, setAviso] = useState('')
+  const [estadoNube, setEstadoNube] = useState('')
 
   const campoNombre = useRef(null)
   const guardar = (lista) => {
@@ -75,9 +78,31 @@ export default function Canciones({ onBack }) {
       })
       setAviso(`Partitura leída: ${a.cuantas} notas. Toca «Editar en pentagrama» para revisarla.`)
     }
+    const terminar = async (paraTodos) => {
+      // si falta el nombre, se lleva hasta ese cuadro
+      if (!form.titulo.trim()) { campoNombre.current.focus(); return campoNombre.current.scrollIntoView({ block: 'center' }) }
+      if (!listo) return
+      const solo = !acordes.pasos.length
+      const c = {
+        id: form.id || form.nuevoId, titulo: form.titulo,
+        tipo: solo ? 'notas' : 'acordes',
+        texto: solo ? form.melodia : form.texto,
+        melodia: solo ? '' : form.melodia,
+        pulso: form.pulso, compas: form.compas,
+      }
+      guardar([...mias.filter((x) => x.id !== c.id), c])
+      if (paraTodos) {
+        setEstadoNube('Compartiendo…')
+        // si no se pudo, se queda en el formulario; la copia local ya quedó guardada
+        try { await nube.compartir(c) } catch (e) { return setEstadoNube(`Se guardó en tu celular, pero no se compartió. ${e.message}`) }
+        setEstadoNube('')
+      }
+      setEstadoNube('')
+      setForm(null)
+    }
     return (
       <>
-        <Volver onClick={() => { setForm(null); setBorrar(false) }} />
+        <Volver onClick={() => { setForm(null); setBorrar(false); setEstadoNube('') }} />
         <h1>{form.id ? 'Editar canción' : 'Nueva canción'}</h1>
         <input ref={campoNombre} placeholder="Nombre del himno o coro" value={form.titulo} onChange={(e) => cambiar({ titulo: e.target.value })} />
         <p className="mu">También puedes pegar una partitura en formato ABC.</p>
@@ -97,21 +122,9 @@ export default function Canciones({ onBack }) {
             {!form.titulo.trim() ? 'Falta el nombre de la canción.' : !hayAlgo ? 'Falta la letra con acordes o la melodía.' : 'Corrige lo que está marcado arriba para poder guardar.'}
           </p>
         )}
-        <button className="main" onClick={() => {
-          // si falta el nombre, se lleva hasta ese cuadro
-          if (!form.titulo.trim()) { campoNombre.current.focus(); return campoNombre.current.scrollIntoView({ block: 'center' }) }
-          if (!listo) return
-          const solo = !acordes.pasos.length
-          const c = {
-            id: form.id || form.nuevoId, titulo: form.titulo,
-            tipo: solo ? 'notas' : 'acordes',
-            texto: solo ? form.melodia : form.texto,
-            melodia: solo ? '' : form.melodia,
-            pulso: form.pulso, compas: form.compas,
-          }
-          guardar([...mias.filter((x) => x.id !== c.id), c])
-          setForm(null)
-        }}>Guardar</button>
+        <button className="main" onClick={() => terminar(false)}>Guardar</button>
+        {nube.hayNube && nube.codigoGuardado() && <button className="main" onClick={() => terminar(true)}>Guardar y compartir con el grupo</button>}
+        {estadoNube && <p className="box" aria-live="polite">{estadoNube}</p>}
         {form.id && (
           <button className="main" onClick={() => {
             if (!borrar) return setBorrar(true)
@@ -138,6 +151,7 @@ export default function Canciones({ onBack }) {
           </div>
         ))}
       </div>
+      {nube.hayNube && <Compartidas onAbrir={setActual} />}
       <h2>Acordes del himnario</h2>
       <p className="mu">Toca «Completar» para pegarle letra y melodía. Queda solo en tu celular.</p>
       <div className="g">
