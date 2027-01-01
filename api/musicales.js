@@ -1,6 +1,6 @@
-// Videos del canal. Con YOUTUBE_API_KEY (solo en Vercel) se ven todos, de 15 en 15.
-// La lista "MMM Musicales" también se lee por el feed público, sin clave.
-import { LISTA, USUARIO } from '../src/datos/musicales.js'
+// Musicales y videos del canal. Con YOUTUBE_API_KEY (solo en Vercel) se ven de 15 en 15;
+// sin clave quedan los últimos 15 de la lista, por el feed público.
+import { LISTA } from '../src/datos/musicales.js'
 
 const limpiar = (t) => t.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
 
@@ -12,7 +12,7 @@ export function leerFeed(xml) {
   })).filter((v) => v.id)
 }
 
-let subidos // lista "Subidos" del canal, se pide una sola vez
+let subidos // lista con todos los videos del canal dueño de los musicales
 
 async function api(ruta, datos) {
   const url = `https://www.googleapis.com/youtube/v3/${ruta}?${new URLSearchParams({ ...datos, key: process.env.YOUTUBE_API_KEY })}`
@@ -21,15 +21,15 @@ async function api(ruta, datos) {
   return r.json()
 }
 
-async function todos(pagina) {
-  subidos ??= (await api('channels', { part: 'contentDetails', forHandle: USUARIO })).items[0].contentDetails.relatedPlaylists.uploads
-  const lista = await api('playlistItems', { part: 'contentDetails', playlistId: subidos, maxResults: 15, ...(pagina && { pageToken: pagina }) })
+async function deLista(playlistId, pagina) {
+  const lista = await api('playlistItems', { part: 'contentDetails', playlistId, maxResults: 15, ...(pagina && { pageToken: pagina }) })
   const ids = lista.items.map((x) => x.contentDetails.videoId).join(',')
-  const detalle = await api('videos', { part: 'snippet,liveStreamingDetails', id: ids })
+  // los borrados o privados no vienen en los detalles
+  const detalle = await api('videos', { part: 'snippet,liveStreamingDetails,status', id: ids })
   return {
     siguiente: lista.nextPageToken ?? '',
-    // las transmisiones programadas que no han empezado no se muestran
-    videos: detalle.items.filter((v) => v.snippet.liveBroadcastContent !== 'upcoming').map((v) => ({
+    // fuera las transmisiones sin empezar y los que no dejan verse aquí
+    videos: detalle.items.filter((v) => v.snippet.liveBroadcastContent !== 'upcoming' && v.status?.embeddable !== false).map((v) => ({
       id: v.id,
       titulo: limpiar(v.snippet.title),
       fecha: v.liveStreamingDetails?.actualStartTime ?? v.snippet.publishedAt,
@@ -37,15 +37,22 @@ async function todos(pagina) {
   }
 }
 
+async function todos(pagina) {
+  if (!subidos) {
+    const dueno = (await api('playlists', { part: 'snippet', id: LISTA })).items[0].snippet.channelId
+    subidos = `UU${dueno.slice(2)}`
+  }
+  return deLista(subidos, pagina)
+}
+
 export default async function handler(req, res) {
   const pideTodos = req.query?.lista === 'todos'
   const pagina = /^[\w-]{1,200}$/.test(req.query?.pagina ?? '') ? req.query.pagina : ''
   let datos = { videos: [], siguiente: '' }
   try {
-    if (pideTodos) {
-      if (!process.env.YOUTUBE_API_KEY) datos.sinClave = true
-      else datos = await todos(pagina)
-    } else {
+    if (process.env.YOUTUBE_API_KEY) datos = await (pideTodos ? todos(pagina) : deLista(LISTA, pagina))
+    else if (pideTodos) datos.sinClave = true
+    else {
       const r = await fetch(`https://www.youtube.com/feeds/videos.xml?playlist_id=${LISTA}`, { signal: AbortSignal.timeout(8000) })
       if (r.ok) datos.videos = leerFeed(await r.text())
     }
