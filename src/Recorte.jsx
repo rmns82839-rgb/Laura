@@ -1,33 +1,79 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Volver from './Volver.jsx'
 
 const TODO = { x: 0, y: 0, w: 1, h: 1 }
-const BORDES = [['Arriba', 'y'], ['Abajo', 'h'], ['Izquierda', 'x'], ['Derecha', 'w']]
+const MIN = 0.04
+const limitar = (v) => Math.min(1, Math.max(0, v))
 
-// Recorte con cuatro deslizadores: así se puede bajar por la página sin mover el cuadro sin querer
+// Se marca con el dedo, sobre la foto, lo que la app debe leer.
+// Arrastrar afuera dibuja un cuadro, una esquina o borde lo ajusta y el centro lo mueve.
 export default function Recorte({ foto, estado, ocupado, onLeer, onBack }) {
-  const [m, setM] = useState({ x: 0, y: 0, w: 0, h: 0 }) // cuánto se quita de cada lado
-  const zona = { x: m.x, y: m.y, w: 1 - m.x - m.w, h: 1 - m.y - m.h }
+  const [c, setC] = useState(null) // { x0, y0, x1, y1 } en fracciones de la foto
+  const gesto = useRef(null)
   const pct = (v) => `${v * 100}%`
+
+  const punto = (e) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    return { x: limitar((e.clientX - r.left) / r.width), y: limitar((e.clientY - r.top) / r.height), ax: 28 / r.width, ay: 28 / r.height }
+  }
+
+  const empezar = (e) => {
+    if (ocupado) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    const p = punto(e)
+    if (c && p.x > c.x0 - p.ax && p.x < c.x1 + p.ax && p.y > c.y0 - p.ay && p.y < c.y1 + p.ay) {
+      // cerca de un borde: se ajusta ese lado
+      const cerca = (v, a, b, t) => (Math.abs(v - a) <= t && Math.abs(v - a) <= Math.abs(v - b) ? 0 : Math.abs(v - b) <= t ? 1 : null)
+      const h = cerca(p.x, c.x0, c.x1, Math.min(p.ax, (c.x1 - c.x0) / 3))
+      const v = cerca(p.y, c.y0, c.y1, Math.min(p.ay, (c.y1 - c.y0) / 3))
+      gesto.current = h === null && v === null ? { mover: c, x: p.x, y: p.y } : { h, v }
+    } else gesto.current = { nuevo: true, x: p.x, y: p.y }
+  }
+
+  const seguir = (e) => {
+    const g = gesto.current
+    if (!g) return
+    const p = punto(e)
+    if (g.nuevo) {
+      if (Math.abs(p.x - g.x) < 0.02 && Math.abs(p.y - g.y) < 0.02) return
+      setC({ x0: Math.min(g.x, p.x), y0: Math.min(g.y, p.y), x1: Math.max(g.x, p.x), y1: Math.max(g.y, p.y) })
+    } else if (g.mover) {
+      const m = g.mover
+      const dx = Math.min(1 - m.x1, Math.max(-m.x0, p.x - g.x)), dy = Math.min(1 - m.y1, Math.max(-m.y0, p.y - g.y))
+      setC({ x0: m.x0 + dx, y0: m.y0 + dy, x1: m.x1 + dx, y1: m.y1 + dy })
+    } else {
+      setC((a) => ({
+        x0: g.h === 0 ? Math.min(p.x, a.x1 - MIN) : a.x0,
+        x1: g.h === 1 ? Math.max(p.x, a.x0 + MIN) : a.x1,
+        y0: g.v === 0 ? Math.min(p.y, a.y1 - MIN) : a.y0,
+        y1: g.v === 1 ? Math.max(p.y, a.y0 + MIN) : a.y1,
+      }))
+    }
+  }
+
+  const soltar = () => { gesto.current = null }
+  const marcado = c && c.x1 - c.x0 >= MIN && c.y1 - c.y0 >= MIN
 
   return (
     <>
       <Volver onClick={onBack} />
-      <h1>Recorta la partitura</h1>
-      <p className="mu">Deja solo los pentagramas, sin el título ni el pie de página.</p>
-      <div className="recorte">
-        <img src={foto.src} alt="Partitura elegida" />
-        <div style={{ left: pct(zona.x), top: pct(zona.y), width: pct(zona.w), height: pct(zona.h) }} />
+      <h1>Marca la partitura</h1>
+      <p className="mu">Arrastra el dedo sobre la foto para encerrar los pentagramas.</p>
+      <p className="mu">Después puedes mover el cuadro o estirarlo desde las esquinas.</p>
+      <div className="recorte" onPointerDown={empezar} onPointerMove={seguir} onPointerUp={soltar} onPointerCancel={soltar}>
+        <img src={foto.src} alt="Partitura elegida" draggable="false" />
+        {c && (
+          <div className="marco" style={{ left: pct(c.x0), top: pct(c.y0), width: pct(c.x1 - c.x0), height: pct(c.y1 - c.y0) }}>
+            <i /><i /><i /><i />
+          </div>
+        )}
       </div>
+      <button className="main" disabled={ocupado || !marcado}
+        onClick={() => onLeer({ x: c.x0, y: c.y0, w: c.x1 - c.x0, h: c.y1 - c.y0 })}>Leer lo marcado</button>
       <div className="g g2">
-        {BORDES.map(([nombre, k]) => (
-          <label key={k} className="corte"><span>{nombre}</span>
-            <input type="range" min="0" max="0.45" step="0.005" value={m[k]} onChange={(e) => setM({ ...m, [k]: +e.target.value })} />
-          </label>
-        ))}
+        <button disabled={ocupado || !c} onClick={() => setC(null)}>Borrar marca</button>
+        <button disabled={ocupado} onClick={() => onLeer(TODO)}>Leer toda la foto</button>
       </div>
-      <button className="main" disabled={ocupado} onClick={() => onLeer(zona)}>Leer partitura</button>
-      <button className="main" disabled={ocupado} onClick={() => onLeer(TODO)}>Usar toda la foto</button>
       {estado && <p className="box" aria-live="polite">{estado}</p>}
     </>
   )

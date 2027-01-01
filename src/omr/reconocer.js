@@ -54,16 +54,30 @@ function pentagramas(bw) {
   return { lista, grosor: grosores[grosores.length >> 1] || 1 }
 }
 
+const binarizar = (cv, g) => {
+  const u = cv.umbral(g)
+  return { w: g.w, h: g.h, d: g.d.map((p) => (p <= u ? 255 : 0)) }
+}
+
+// Si la hoja es muy grande se lee un sistema (sol y fa) a la vez, para no llenar la memoria del celular
 export function reconocer(cv, gris) {
-  const binaria = (g, factor = 1) => {
-    const u = cv.umbral(g) * factor
-    return { w: g.w, h: g.h, d: g.d.map((p) => (p <= u ? 255 : 0)) }
-  }
-  const prueba = pentagramas(binaria(gris)).lista
-  if (prueba.length < 2) throw new Error('No encuentro los dos pentagramas. Recorta dejando solo las líneas y usa una foto derecha.')
+  const prueba = pentagramas(binarizar(cv, gris)).lista
+  if (prueba.length < 2) throw new Error('No encuentro los dos pentagramas. Marca solo las líneas y usa una foto derecha.')
   const sep = media(prueba.map((p) => (p[4] - p[0]) / 4))
-  if (sep < 4) throw new Error('La imagen es muy pequeña. Acércate más o recorta por partes.')
-  if ((gris.w * S * gris.h * S) / sep / sep > 14e6) throw new Error('La imagen es muy grande. Recorta por partes.')
+  if (sep < 4) throw new Error('La imagen es muy pequeña. Acércate más o marca por partes.')
+  if ((gris.w * S * gris.h * S) / sep / sep <= 14e6) return leerHoja(cv, gris, sep, true)
+
+  const compases = []
+  for (let k = 0; k + 1 < prueba.length; k += 2) {
+    const franja = filas(gris, prueba[k][0] - 4 * sep, prueba[k + 1][4] + 4 * sep)
+    try { compases.push(...leerHoja(cv, franja, sep, k === 0).compases) } catch (e) { if (!e.sinNotas) throw e }
+  }
+  if (!compases.length) throw new Error('No encuentro notas. Prueba con una imagen más nítida.')
+  return { compases, s: S }
+}
+
+function leerHoja(cv, gris, sep, primera) {
+  const binaria = (g) => binarizar(cv, g)
   const g = cv.escalar(gris, S / sep)
   const bw = binaria(g)
   const { lista: P, grosor: t } = pentagramas(bw)
@@ -102,7 +116,7 @@ export function reconocer(cv, gris) {
 
   const compases = []
   sistemas.forEach((S_, ns) => {
-    const ini = S_.izq + 3.7 * s + (ns === 0 ? 2 * s : 0)
+    const ini = S_.izq + 3.7 * s + (primera && ns === 0 ? 2 * s : 0)
     const pent = [S_.a, S_.b].map((p, ip) => {
       let top = Math.max(0, Math.round(p[0] - 4 * s)), bot = Math.min(H, Math.round(p[4] + 4 * s))
       if (ip === 0) bot = Math.min(bot, Math.round((p[4] + S_.b[0]) / 2 + s))
@@ -255,6 +269,6 @@ export function reconocer(cv, gris) {
       previo = m.x1
     }
   })
-  if (!compases.length) throw new Error('No encuentro notas. Prueba con una imagen más nítida.')
+  if (!compases.length) throw Object.assign(new Error('No encuentro notas. Prueba con una imagen más nítida.'), { sinNotas: true })
   return { compases, s }
 }

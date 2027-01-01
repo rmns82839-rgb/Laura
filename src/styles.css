@@ -51,9 +51,8 @@ button.enlace{min-height:0;padding:2px 8px;font-size:13px}
 .boton{display:grid;place-items:center;min-height:44px;border:1px solid var(--ln);border-radius:12px;background:var(--card);text-align:center;cursor:pointer}
 .boton.entero{margin:8px 0}
 .foto{max-height:30vh;overflow:auto;border:1px solid #ccc;border-radius:10px;background:#fff;margin-top:8px}.foto img{display:block;max-width:none}
-.recorte{position:relative;overflow:hidden;border:1px solid var(--ln);border-radius:10px;background:#fff}.recorte img{display:block;width:100%}
-.recorte div{position:absolute;border:2px solid var(--ac);box-shadow:0 0 0 2000px rgba(0,0,0,.45);box-sizing:border-box}
-.corte{display:grid;text-align:center}.corte input{width:100%}
+.recorte{position:relative;overflow:hidden;width:fit-content;max-width:100%;margin:0 auto 10px;border:1px solid var(--ln);background:#fff;touch-action:none;user-select:none}.recorte img{display:block;max-width:100%;max-height:62vh;-webkit-user-drag:none;pointer-events:none}
+.marco{position:absolute;border:2px solid var(--ac);box-shadow:0 0 0 2000px rgba(0,0,0,.45);box-sizing:border-box}.marco i{position:absolute;width:18px;height:18px;background:var(--ac)}.marco i:nth-child(1){left:0;top:0}.marco i:nth-child(2){right:0;top:0}.marco i:nth-child(3){left:0;bottom:0}.marco i:nth-child(4){right:0;bottom:0}
 .hojaAbc{background:#fff;color:#111;border:1px solid var(--ln);border-radius:10px;padding:4px;max-height:50vh;overflow:auto}
 textarea.abc{font-family:monospace;font-size:13px;margin-top:8px}
 .cabeza{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"a b" "t t";gap:8px}
@@ -87,3 +86,4 @@ textarea.abc{font-family:monospace;font-size:13px;margin-top:8px}
  .barras .juegos,.barras .fuentes{grid-auto-flow:column;grid-auto-columns:1fr;grid-template-columns:none}
  .barras:has(.fuentes button:nth-child(4)){grid-auto-flow:row;grid-template-columns:1fr 2fr}.barras:has(.fuentes button:nth-child(4)) button{min-height:36px;font-size:13px;line-height:1.1}.pantalla .notas .icono{width:14px;height:20px;margin:0 auto}
 }
+.recorte~.main{margin-bottom:10px}

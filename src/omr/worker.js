@@ -22,6 +22,6 @@ self.onmessage = async ({ data }) => {
     const { c } = await cargar()
     self.postMessage({ resultado: reconocer(crearCv(c), data) })
   } catch (e) {
-    self.postMessage({ error: typeof e?.message === 'string' ? e.message : 'No pude leer esta imagen. Recorta mejor o usa otra foto.' })
+    self.postMessage({ error: typeof e?.message === 'string' ? e.message : 'No pude leer esta imagen. Marca mejor o usa otra foto.' })
   }
 }

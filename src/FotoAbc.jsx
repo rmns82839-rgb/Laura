@@ -41,7 +41,7 @@ export default function FotoAbc({ onBack }) {
       setEstado('')
       setLeido({ abc: aAbc(data.resultado), malos: dudosos(data.resultado) })
     }
-    lector.current.onerror = () => { lector.current = null; setEstado('El lector se detuvo. Recorta una parte más pequeña e intenta de nuevo.') }
+    lector.current.onerror = () => { lector.current = null; setEstado('El lector se detuvo. Marca una parte más pequeña e intenta de nuevo.') }
     lector.current.postMessage({ w: lienzo.width, h: lienzo.height, d })
   }
   const ocupado = estado.startsWith('Leyendo')
