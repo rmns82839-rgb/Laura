@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Volver from './Volver.jsx'
+import MiFoto from './MiFoto.jsx'
 import { Icono, Nota, Silencio } from './Figura.jsx'
 import { FIGURAS, dura, nombreFigura } from './figuras.js'
 import { NOMBRES, aNotas, aTexto } from './partitura.js'
@@ -10,7 +11,7 @@ import { sostener } from './audio.js'
 const POR_FILA = 8, ANCHO = 36, MARGEN = 44, ALTO = 124, BASE = 82 // BASE: línea de abajo (Mi)
 const yDe = (grado) => BASE - (grado - 2) * 5
 
-export default function Pentagrama({ texto, pulso, compas, onCambio, onPulso, onCompas, onBack }) {
+export default function Pentagrama({ nombre, texto, pulso, compas, onCambio, onPulso, onCompas, onBack }) {
   const [notas, setNotas] = useState(() => aNotas(texto))
   const [sel, setSel] = useState(notas.length)
   const [figura, setFigura] = useState({ fig: 'n', punto: false })
@@ -74,6 +75,7 @@ export default function Pentagrama({ texto, pulso, compas, onCambio, onPulso, on
       <Volver onClick={onBack} />
       <h1>Pentagrama</h1>
       <p className="mu">Toca el pentagrama para poner una nota. Toca una nota para elegirla y vuelve a tocar arriba o abajo para moverla.</p>
+      <MiFoto nombre={nombre} />
       <div className="hojas" ref={caja}>
         {Array.from({ length: filas }, (_, f) => (
           <svg key={f} viewBox={`0 0 ${MARGEN + POR_FILA * ANCHO} ${ALTO}`} onClick={(e) => tocar(e, f)}>

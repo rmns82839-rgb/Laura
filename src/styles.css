@@ -48,6 +48,9 @@ button.enlace{min-height:0;padding:2px 8px;font-size:13px}
 .hojas .silaba,.hojas .nombre,.hojas .mas,.hojas .alt{text-anchor:middle;fill:#111;font-size:11px}.hojas .nombre{fill:#666;font-size:10px}.hojas .mas{font-size:24px;fill:#888}.hojas .alt{font-size:15px}
 .partitura .g{margin:8px 0}.partitura button{min-height:44px}.partitura .fig{padding:2px;font-size:13px;line-height:1.2}
 .pulso{display:grid;align-content:center;text-align:center}.pulso input{width:100%}
+.boton{display:grid;place-items:center;min-height:44px;border:1px solid var(--ln);border-radius:12px;background:var(--card);text-align:center;cursor:pointer}
+.boton.entero{margin:8px 0}
+.foto{max-height:30vh;overflow:auto;border:1px solid #ccc;border-radius:10px;background:#fff;margin-top:8px}.foto img{display:block;max-width:none}
 .cabeza{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"a b" "t t";gap:8px}
 .cabeza>:nth-child(1){grid-area:a}.cabeza>:nth-child(2){grid-area:b}.cabeza h1{grid-area:t}
 /* Celular acostado: el piano llena la pantalla */

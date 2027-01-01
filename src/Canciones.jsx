@@ -25,6 +25,7 @@ export default function Canciones({ onBack }) {
   const editar = (c) => {
     setActual(null)
     // las canciones de solo melodía van en el segundo cuadro
+    c = { ...c, nuevoId: String(Date.now()) }
     setForm(c.tipo === 'notas' ? { ...c, texto: '', melodia: c.texto } : { melodia: '', ...c })
   }
 
@@ -38,7 +39,7 @@ export default function Canciones({ onBack }) {
   }
 
   if (form && pentagrama) {
-    return <Pentagrama texto={form.melodia} pulso={form.pulso ?? 80} compas={form.compas ?? 4}
+    return <Pentagrama nombre={form.id || form.nuevoId} texto={form.melodia} pulso={form.pulso ?? 80} compas={form.compas ?? 4}
       onCambio={(melodia) => setForm((f) => ({ ...f, melodia }))}
       onPulso={(pulso) => setForm((f) => ({ ...f, pulso }))}
       onCompas={(compas) => setForm((f) => ({ ...f, compas }))}
@@ -70,7 +71,7 @@ export default function Canciones({ onBack }) {
         <button className="main" disabled={!listo} onClick={() => {
           const solo = !acordes.pasos.length
           const c = {
-            id: form.id || String(Date.now()), titulo: form.titulo,
+            id: form.id || form.nuevoId, titulo: form.titulo,
             tipo: solo ? 'notas' : 'acordes',
             texto: solo ? form.melodia : form.texto,
             melodia: solo ? '' : form.melodia,
@@ -83,6 +84,7 @@ export default function Canciones({ onBack }) {
           <button className="main" onClick={() => {
             if (!borrar) return setBorrar(true)
             guardar(mias.filter((x) => x.id !== form.id))
+            localStorage.removeItem(`foto:${form.id}`)
             setForm(null); setBorrar(false)
           }}>{borrar ? 'Toca otra vez para borrar' : 'Borrar canción'}</button>
         )}
@@ -94,7 +96,7 @@ export default function Canciones({ onBack }) {
     <>
       <Volver onClick={onBack} />
       <h1>Canciones</h1>
-      <button className="main" onClick={() => setForm({ titulo: '', texto: '', melodia: '' })}>+ Agregar canción</button>
+      <button className="main" onClick={() => setForm({ titulo: '', texto: '', melodia: '', nuevoId: String(Date.now()) })}>+ Agregar canción</button>
       {mias.length > 0 && <h2>Mis canciones</h2>}
       <div className="g">
         {mias.map((c) => (
