@@ -45,7 +45,7 @@ export default function Canciones({ onBack }) {
       juegos.push({ nombre: 'Melodía', ...leer(actual.melodia, 'notas') })
     }
     const melodia = actual.tipo === 'notas' ? actual.texto : actual.melodia
-    return <Guia partitura={melodia?.trim() ? aNotas(melodia) : null} titulo={actual.titulo} pulsoInicial={actual.pulso} compasInicial={actual.compas} juegos={juegos} onBack={() => setActual(null)} onEditar={() => editar(actual)} />
+    return <Guia transportable partitura={melodia?.trim() ? aNotas(melodia) : null} titulo={actual.titulo} pulsoInicial={actual.pulso} compasInicial={actual.compas} juegos={juegos} onBack={() => setActual(null)} onEditar={() => editar(actual)} />
   }
 
   if (form && pentagrama) {

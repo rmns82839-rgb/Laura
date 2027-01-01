@@ -12,9 +12,10 @@ import Hoja from './Hoja.jsx'
 import { useCable } from './useOrganeta.js'
 import { Icono } from './Figura.jsx'
 import { nombreFigura } from './figuras.js'
+import { transportar } from './transportar.js'
 
 // juegos: [{ nombre, pasos: [{ t: 'Do', k: [0], d: 1 }] }]
-export default function Guia({ titulo, juegos, onBack, onEditar, pulsoInicial = 80, compasInicial = 4, partitura }) {
+export default function Guia({ titulo, juegos, onBack, onEditar, pulsoInicial = 80, compasInicial = 4, partitura, transportable }) {
   const [verHoja, setVerHoja] = useRecordado(`${titulo}:hoja`, false)
   const [j, setJ] = useRecordado(`${titulo}:juego`, 0)
   const [i, setI] = useRecordado(`${titulo}:paso`, 0)
@@ -29,9 +30,17 @@ export default function Guia({ titulo, juegos, onBack, onEditar, pulsoInicial = 
   const tocadas = useRef(new Set())
   const [ayuda, setAyuda] = useState(false)
   const [fuente, setFuente] = useState(null) // null, 'cable' o 'micro'
+  // semitonos que se sube o baja; se recuerda para cada canción
+  const [tono, setTono] = useState(() => (transportable && +localStorage.getItem(`tono:${titulo}`)) || 0)
+  const cambiarTono = (n) => {
+    const t = Math.max(-6, Math.min(6, n))
+    setAuto(false); setGrabando(false); tocadas.current.clear(); setTono(t)
+    localStorage.setItem(`tono:${titulo}`, t)
+  }
   const base = juegos[j].pasos
   const ritmo = leerRitmo(titulo, juegos[j].nombre, base)
-  const pasos = ritmo?.length === base.length ? base.map((p, n) => ({ ...p, ...ritmo[n] })) : base
+  const originales = ritmo?.length === base.length ? base.map((p, n) => ({ ...p, ...ritmo[n] })) : base
+  const { pasos, notas: hoja } = transportar(originales, partitura, tono)
   const lineas = juegos[j].lineas ?? []
   const paso = pasos[i]
   // los pasos alargados conservan la línea del último que la tenía
@@ -119,6 +128,13 @@ export default function Guia({ titulo, juegos, onBack, onEditar, pulsoInicial = 
           {onEditar && <button onClick={() => { setAuto(false); setFuente(null); onEditar() }}>Letra y melodía</button>}
           {partitura && <button className={verHoja ? 'on' : ''} onClick={() => setVerHoja(!verHoja)}>{verHoja ? 'Ocultar partitura' : 'Ver partitura'}</button>}
         </div>
+        {transportable && (
+          <div className="g g3 tono">
+            <button disabled={tono <= -6} onClick={() => cambiarTono(tono - 1)}>Bajar tono</button>
+            <button className={tono ? 'on' : ''} onClick={() => cambiarTono(0)}>{tono === 0 ? 'Original' : `${tono > 0 ? '+' : '−'}${Math.abs(tono)} · Volver`}</button>
+            <button disabled={tono >= 6} onClick={() => cambiarTono(tono + 1)}>Subir tono</button>
+          </div>
+        )}
       </div>
       {fuente === 'cable' && (
         <p className="estado">{cable.estado} <button className="enlace" onClick={() => { setFuente(null); setAyuda(true) }}>¿Cómo conecto?</button></p>
@@ -126,7 +142,7 @@ export default function Guia({ titulo, juegos, onBack, onEditar, pulsoInicial = 
       {fuente === 'micro' && (soloNotas
         ? <Oyente alOir={(pc) => { if (paso.k[0] % 12 === pc) avanzar() }} />
         : <OyenteAcorde clases={paso.k.map((k) => k % 12)} alAcertar={avanzar} />)}
-      {verHoja && <Hoja notas={partitura} sel={juegos[j].nombre === 'Melodía' ? i : -1} compas={compas} />}
+      {verHoja && <Hoja notas={hoja} sel={juegos[j].nombre === 'Melodía' ? i : -1} compas={compas} />}
       {!(verHoja && juegos[j].nombre === 'Melodía') && (
       <div className="notas" style={{ gridTemplateColumns: 'repeat(8, minmax(0, 1fr))' }}>
         {visibles.map((x, n) => x

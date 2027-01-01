@@ -90,3 +90,6 @@ textarea.abc{font-family:monospace;font-size:13px;margin-top:8px}
 .campo{display:block;margin:0 0 10px}.campo select{display:block;width:100%;margin-top:6px;padding:12px;font:inherit;border:1px solid var(--ln);border-radius:10px;background:#fff;color:inherit}
 a.boton{color:inherit;text-decoration:none}
 .g+.g2{margin-top:10px}
+.tocar .tono{margin:0 0 6px}.tono button{min-height:38px;padding:2px}
+@media (orientation:landscape) and (max-height:600px){.tocar .tono{margin:0}.tocar .tono button{min-height:28px;font-size:13px}}
+@media (orientation:landscape) and (max-height:600px){.barras>.juegos+.fuentes+.tono{grid-column:1/-1}.barras>.tono{align-self:stretch}.tocar .hojas{max-height:24vh}.tocar .hojas svg{max-height:23vh}}
