@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { CLASICAS, HIMNARIO, leer } from './canciones.js'
 import Guia from './Guia.jsx'
 import { esAbc, leerAbc } from './abc.js'
+import { aNotas } from './partitura.js'
 import Pentagrama from './Pentagrama.jsx'
 import Volver from './Volver.jsx'
 
@@ -38,7 +39,8 @@ export default function Canciones({ onBack }) {
     if (actual.tipo === 'acordes' && actual.melodia?.trim()) {
       juegos.push({ nombre: 'Melodía', ...leer(actual.melodia, 'notas') })
     }
-    return <Guia titulo={actual.titulo} pulsoInicial={actual.pulso} compasInicial={actual.compas} juegos={juegos} onBack={() => setActual(null)} onEditar={() => editar(actual)} />
+    const melodia = actual.tipo === 'notas' ? actual.texto : actual.melodia
+    return <Guia partitura={melodia?.trim() ? aNotas(melodia) : null} titulo={actual.titulo} pulsoInicial={actual.pulso} compasInicial={actual.compas} juegos={juegos} onBack={() => setActual(null)} onEditar={() => editar(actual)} />
   }
 
   if (form && pentagrama) {

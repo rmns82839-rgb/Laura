@@ -77,5 +77,8 @@ button.enlace{min-height:0;padding:2px 8px;font-size:13px}
  .barras{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
  .ritmo{grid-template-columns:repeat(4,1fr);gap:6px}.controles .ritmo button{min-height:32px;padding:0;font-size:14px}
  .marcar{margin:0;gap:6px}.marcar .main,.marcar button{min-height:64px}
- .pantalla .estado+.piano{margin-top:0}.pantalla .notas .icono{width:14px;height:20px;margin:0 auto}
+ .pantalla .estado+.piano{margin-top:0}
+ .tocar .hojas{max-height:34vh;flex:none}
+ .barras .juegos,.barras .fuentes{grid-auto-flow:column;grid-auto-columns:1fr;grid-template-columns:none}
+ .barras:has(.fuentes button:nth-child(4)){grid-auto-flow:row;grid-template-columns:1fr 2fr}.barras:has(.fuentes button:nth-child(4)) button{min-height:36px;font-size:13px;line-height:1.1}.pantalla .notas .icono{width:14px;height:20px;margin:0 auto}
 }

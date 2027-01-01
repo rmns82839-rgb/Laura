@@ -7,12 +7,14 @@ import { calcularRitmo, guardarRitmo, leerRitmo } from './ritmo.js'
 import Oyente from './Oyente.jsx'
 import OyenteAcorde from './OyenteAcorde.jsx'
 import Conectar from './Conectar.jsx'
+import Hoja from './Hoja.jsx'
 import { useCable } from './useOrganeta.js'
 import { Icono } from './Figura.jsx'
 import { nombreFigura } from './figuras.js'
 
 // juegos: [{ nombre, pasos: [{ t: 'Do', k: [0], d: 1 }] }]
-export default function Guia({ titulo, juegos, onBack, onEditar, pulsoInicial = 80, compasInicial = 4 }) {
+export default function Guia({ titulo, juegos, onBack, onEditar, pulsoInicial = 80, compasInicial = 4, partitura }) {
+  const [verHoja, setVerHoja] = useState(false)
   const [j, setJ] = useState(0)
   const [i, setI] = useState(0)
   const [auto, setAuto] = useState(false)
@@ -110,10 +112,11 @@ export default function Guia({ titulo, juegos, onBack, onEditar, pulsoInicial = 
             ))}
           </div>
         )}
-        <div className={`g ${onEditar ? 'g3' : 'g2'} fuentes`}>
+        <div className={`g ${onEditar && !partitura ? 'g3' : 'g2'} fuentes`}>
           <button className={fuente === 'cable' ? 'on' : ''} onClick={() => elegir('cable')}>Organeta por cable</button>
           <button className={fuente === 'micro' ? 'on' : ''} onClick={() => elegir('micro')}>Oír con micrófono</button>
           {onEditar && <button onClick={() => { setAuto(false); setFuente(null); onEditar() }}>Letra y melodía</button>}
+          {partitura && <button className={verHoja ? 'on' : ''} onClick={() => setVerHoja(!verHoja)}>{verHoja ? 'Ocultar partitura' : 'Ver partitura'}</button>}
         </div>
       </div>
       {fuente === 'cable' && (
@@ -122,11 +125,14 @@ export default function Guia({ titulo, juegos, onBack, onEditar, pulsoInicial = 
       {fuente === 'micro' && (soloNotas
         ? <Oyente alOir={(pc) => { if (paso.k[0] % 12 === pc) avanzar() }} />
         : <OyenteAcorde clases={paso.k.map((k) => k % 12)} alAcertar={avanzar} />)}
+      {verHoja && <Hoja notas={partitura} sel={juegos[j].nombre === 'Melodía' ? i : -1} compas={compas} />}
+      {!(verHoja && juegos[j].nombre === 'Melodía') && (
       <div className="notas" style={{ gridTemplateColumns: 'repeat(8, minmax(0, 1fr))' }}>
         {visibles.map((x, n) => x
           ? <div key={n} className={`box c ${inicio + n === i ? 'sel' : ''}`} onClick={() => ir(inicio + n)}><b>{x.t}</b>{x.fig && <Icono fig={x.fig} punto={x.punto} silencio={!x.k.length} />}</div>
           : <div key={n} />)}
       </div>
+      )}
       {paso.fig && <p className="estado">{nombreFigura(paso)}: dura {String(paso.d).replace('.', ',')} {paso.d === 1 ? 'tiempo' : 'tiempos'}</p>}
       <Piano nombres activas={paso.k} externas={externas} onTecla={alTocar} />
       {grabando ? (
