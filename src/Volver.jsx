@@ -1,3 +1,10 @@
+import Horizontal from './Horizontal.jsx'
+
 export default function Volver({ onClick }) {
-  return <button onClick={onClick}>← Volver atrás</button>
+  return (
+    <div className="g g2">
+      <button onClick={onClick}>← Volver atrás</button>
+      <Horizontal />
+    </div>
+  )
 }

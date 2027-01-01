@@ -3,9 +3,11 @@ import { createRoot } from 'react-dom/client'
 import Escalas from './Escalas.jsx'
 import Detector from './Detector.jsx'
 import Canto from './Canto.jsx'
+import Tocar from './Tocar.jsx'
 import './styles.css'
 
 const MENU = [
+  ['tocar', 'Tocar el piano', 'Las teclas suenan al tocarlas', Tocar],
   ['escalas', 'Escalas en el piano', 'De la más sencilla a la más compleja', Escalas],
   ['detector', '¿Qué nota es?', 'Escucha un sonido y te dice la nota', Detector],
   ['canto', 'Entona tu voz', 'Te dice si cantas en la nota', Canto],

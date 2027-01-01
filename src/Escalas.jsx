@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { S, name, notes, roots } from './teoria.js'
 import { play } from './audio.js'
 import Piano from './Piano.jsx'
+import Tocar from './Tocar.jsx'
 import Volver from './Volver.jsx'
 
 function acordes(n) {
@@ -19,6 +20,7 @@ export default function Escalas({ onBack }) {
   const [s, setS] = useState(null)
   const [r, setR] = useState(null)
   const [ch, setCh] = useState(null)
+  const [tocar, setTocar] = useState(false)
 
   if (s === null) return (
     <>
@@ -51,36 +53,49 @@ export default function Escalas({ onBack }) {
   const c = ch === null ? null : lista[ch]
   const visibles = c ? c.t.map((x) => ({ n: x.n, p: x.p - (c.t[2].p > 23 ? 12 : 0) })) : n
 
+  const titulo = `${name(...r)} ${esc.n.toLowerCase()}`
+  if (tocar) return <Tocar onBack={() => setTocar(false)} guia={n} titulo={titulo} />
+  const enAcorde = new Set(c?.t.map((x) => x.n))
+
   return (
     <>
       <Volver onClick={() => { setR(null); setCh(null) }} />
-      <h1>{name(...r)} {esc.n.toLowerCase()}</h1>
-      <p className="mu">{c ? `Acorde ${c.nombre}: toca estas 3 teclas a la vez.` : 'Toca las teclas en el orden de los números. La naranja es la nota principal.'}</p>
-      <Piano lista={visibles} />
-      <div className={`g ${n.length === 7 && !c ? 'g4' : 'g3'}`} style={{ marginTop: 12 }}>
-        {visibles.map((x, i) => <div key={i} className="box c"><small>{i + 1}</small><br /><b>{x.n}</b></div>)}
-      </div>
-      <button className="main" onClick={() => play((c ? visibles : seq).map((x) => x.p), !!c)}>
-        {c ? '▶ Escuchar acorde' : '▶ Escuchar escala'}
-      </button>
-      {c && <button className="main" onClick={() => setCh(null)}>Ver la escala completa</button>}
-      <h2>La receta</h2>
-      <div className="box">
-        Desde {n[0].n}, cuenta teclas hacia la derecha (blancas y negras). Avanza: <b>{seq.slice(1).map((x, i) => x.p - seq[i].p).join(' · ')}</b>
-      </div>
-      {lista.length > 0 && (
-        <>
-          <h2>Acordes para acompañarte</h2>
-          <p className="mu">Empieza con los grados 1, 4 y 5. La «m» significa menor.</p>
-          <div className="g g4">
-            {lista.map((x, i) => (
-              <button key={i} className={ch === i ? 'on' : ''} onClick={() => { setCh(i); play(x.t.map((q) => q.p), true); scrollTo(0, 0) }}>
-                <small>{i + 1}</small><br /><b>{x.nombre}</b>
-              </button>
-            ))}
+      <h1>{titulo}</h1>
+      <div className="detalle">
+        <div className="fijo">
+          <p className="mu">{c ? `Acorde ${c.nombre}: toca las 3 teclas a la vez.` : 'Sigue los números. La naranja es la principal.'}</p>
+          <Piano lista={visibles} guia={c ? n : []} />
+          <div className="notas" style={{ gridTemplateColumns: `repeat(${n.length}, minmax(0, 1fr))` }}>
+            {n.map((x, i) => <div key={i} className={`box c ${enAcorde.has(x.n) ? 'sel' : ''}`}><b>{x.n}</b></div>)}
           </div>
-        </>
-      )}
+        </div>
+        <div>
+          <div className="g g2">
+            <button className="main" onClick={() => play((c ? visibles : seq).map((x) => x.p), !!c)}>
+              {c ? '▶ Escuchar acorde' : '▶ Escuchar escala'}
+            </button>
+            <button className="main" onClick={() => setTocar(true)}>Tocar el piano</button>
+          </div>
+          {lista.length > 0 && (
+            <>
+              <h2>Acordes para acompañarte</h2>
+              <p className="mu">Empieza con los grados 1, 4 y 5. La «m» significa menor.</p>
+              <div className="g g4">
+                {lista.map((x, i) => (
+                  <button key={i} className={ch === i ? 'on' : ''} onClick={() => { setCh(i); play(x.t.map((q) => q.p), true) }}>
+                    <small>{i + 1}</small><br /><b>{x.nombre}</b>
+                  </button>
+                ))}
+                <button className={ch === null ? 'on' : ''} onClick={() => setCh(null)}><b>Escala completa</b></button>
+              </div>
+            </>
+          )}
+          <h2>La receta</h2>
+          <div className="box">
+            Desde {n[0].n}, cuenta teclas hacia la derecha <span className="nw">(blancas y negras)</span>. Avanza: <b>{seq.slice(1).map((x, i) => x.p - seq[i].p).join(' · ')}</b>
+          </div>
+        </div>
+      </div>
     </>
   )
 }

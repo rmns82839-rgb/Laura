@@ -1,12 +1,29 @@
-export default function Piano({ lista }) {
-  const marcas = new Map(lista.map((x, i) => [x.p, i + 1]))
-  const root = lista[0].p
+import { tecla } from './audio.js'
+
+// lista: teclas numeradas. guia: teclas de la escala (punto suave).
+// tocable: responde al instante y admite varios dedos.
+export default function Piano({ lista = [], guia = [], tocable, nombres, base = 0 }) {
+  const marcas = new Map(lista.map((x, i) => [x.p % 24, i + 1]))
+  const suaves = new Set(guia.map((x) => x.p % 12))
+  const root = lista[0]?.p
   const blancas = [], negras = []
   for (let i = 0; i < 24; i++) {
-    const punto = marcas.has(i) && <span className={`dot ${i % 12 === root % 12 ? 'r' : ''}`}>{marcas.get(i)}</span>
+    const n = marcas.get(i)
+    const punto = n
+      ? <span className={`dot ${i % 12 === root % 12 ? 'r' : ''}`}>{n}</span>
+      : suaves.has(i % 12) && <span className="guia" />
+    const sonar = () => tecla(i + base)
+    const eventos = tocable ? { onPointerDown: sonar } : { onClick: sonar }
     if ([1, 3, 6, 8, 10].includes(i % 12)) {
-      negras.push(<div key={i} className="b" style={{ left: `calc(${(blancas.length * 100) / 14}% - 2.3%)` }}>{punto}</div>)
-    } else blancas.push(<div key={i} className="w">{punto}</div>)
+      negras.push(<div key={i} className="b" {...eventos} style={{ left: `calc(${(blancas.length * 100) / 14}% - 2.3%)` }}>{punto}</div>)
+    } else {
+      blancas.push(
+        <div key={i} className="w" {...eventos}>
+          {punto}
+          {nombres && <small>{['Do', '', 'Re', '', 'Mi', 'Fa', '', 'Sol', '', 'La', '', 'Si'][i % 12]}</small>}
+        </div>,
+      )
+    }
   }
-  return <div className="piano">{blancas}{negras}</div>
+  return <div className={`piano ${tocable ? 'tocable' : ''}`}>{blancas}{negras}</div>
 }
