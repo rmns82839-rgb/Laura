@@ -6,6 +6,7 @@ import Descargar from './Descargar.jsx'
 import Escalas from './Escalas.jsx'
 import Detector from './Detector.jsx'
 import Canto from './Canto.jsx'
+import Sacar from './Sacar.jsx'
 import Tocar from './Tocar.jsx'
 import Canciones from './Canciones.jsx'
 import Conectar from './Conectar.jsx'
@@ -23,6 +24,7 @@ registerSW({
 const MENU = [
   ['canciones', 'Canciones', 'Te guía tecla por tecla', Canciones, '♫'],
   ['foto', 'Foto a partitura', 'De una foto a notas', FotoAbc, '▣'],
+  ['sacar', 'Sacar de un audio', 'Melodía y acordes', Sacar, '∿'],
   ['tocar', 'Tocar el piano', 'Toca y escucha', Tocar, '▥'],
   ['escalas', 'Escalas', 'De fácil a difícil', Escalas, '≋'],
   ['detector', '¿Qué nota es?', 'Reconoce el sonido', Detector, '♪'],
@@ -43,7 +45,7 @@ function App() {
           <div className="marca-app"><img src="/pwa-192.png" alt="" /><div><h1>Laura</h1><p>Tu piano y tus canciones</p></div></div>
           <div className="mosaico">
             {MENU.map(([id, titulo, detalle, , icono], n) => (
-              <button key={id} style={{ '--tinte': COLORES[n] }} onClick={() => setVista(id)}>
+              <button key={id} style={{ '--tinte': COLORES[n % 7] }} onClick={() => setVista(id)}>
                 <span>{icono}</span><b>{titulo}</b><small>{detalle}</small>
               </button>
             ))}

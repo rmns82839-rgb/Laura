@@ -157,3 +157,4 @@ label.pulso{display:block;margin-top:8px}
 .piano.completo .dot{width:8px;height:8px;font-size:6px}.piano.completo .guia{width:4px;height:4px}
 @media (orientation:landscape){.piano.completo .w small{font-size:9px}.piano.completo .dot{width:14px;height:14px;font-size:9px}}
 .giro{text-align:center;font-size:12px;margin:2px 0}
+label.archivo{display:grid;place-items:center;border:1px solid transparent;border-radius:12px;cursor:pointer;box-sizing:border-box}
