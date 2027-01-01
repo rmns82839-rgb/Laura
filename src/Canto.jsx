@@ -1,7 +1,9 @@
 import { useRecordado } from './useRecordado.js'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { S, name, notes, roots } from './teoria.js'
-import { play } from './audio.js'
+import { play, sostener } from './audio.js'
+import { dura } from './figuras.js'
+import Piano from './Piano.jsx'
 import { usePitch } from './usePitch.js'
 import { Medidor } from './Detector.jsx'
 import Volver from './Volver.jsx'
@@ -23,22 +25,36 @@ function consejo(dif, sostenido) {
   return lejos <= 100 ? `Casi: ${verbo.toLowerCase()} un poquito` : lejos <= 300 ? `${verbo} un poco la voz` : `${verbo} mucho la voz`
 }
 
+// preferencia que se queda guardada en el celular
+function usePreferencia(clave, inicial) {
+  const [valor, setValor] = useState(() => JSON.parse(localStorage.getItem(clave) ?? 'null') ?? inicial)
+  return [valor, (v) => { localStorage.setItem(clave, JSON.stringify(v)); setValor(v) }]
+}
+
+const FORMAS = [['afinando', 'Afinando'], ['voz', 'Con mi voz'], ['piano', 'Tocando']]
+
 // notas: [{ n: 'Do', k: 0 }]; un silencio va sin k
 function Practica({ titulo, notas, lineas = [], hoja, compas, espera, clave, ciclo, onBack }) {
   const primera = notas.findIndex((x) => x.k !== undefined)
   const [guardado, setI] = useRecordado(clave, primera)
   const [sola, setSola] = useRecordado('canto-sola', true)
   const [fin, setFin] = useState(false)
-  const [rapido, setRapido] = useState(() => localStorage.getItem('canto-rapido') === '1')
-  const cambiarRapido = (v) => { localStorage.setItem('canto-rapido', v ? '1' : '0'); setRapido(v) }
+  const [rapido, cambiarRapido] = usePreferencia('canto-rapido', false)
+  const [avance, setAvance] = usePreferencia('canto-avance', 'afinando')
+  const [auto, setAuto] = usePreferencia('canto-piano', false)
+  const [pulso, setPulso] = usePreferencia('canto-pulso', 70)
+  const [llevado, setLlevado] = useState(0) // parte de la nota ya cantada en "Con mi voz"
+  const voz = useRef({ suma: 0 })
   const [callado, setCallado] = useState(false) // mientras suena la nota no se escucha
-  const { dato, error } = usePitch()
+  const { dato, error } = usePitch((pc) => seguirVoz(pc))
   const i = notas[guardado]?.k !== undefined ? guardado : primera
   const meta = notas[i]
   const { dif, rumbo, sostenido } = useAfinacion(callado ? undefined : dato?.midi, meta.k, rapido ? 250 : espera, i, rapido ? 60 : 180)
   const logrado = sostenido >= 1
   const total = notas.filter((x) => x.k !== undefined).length
   const numero = notas.slice(0, i + 1).filter((x) => x.k !== undefined).length
+  const figura = hoja?.[i]
+  const segundos = (figura ? dura(figura.fig, figura.punto) : 1) * 60 / pulso
 
   // siguiente nota con sonido; los silencios se saltan
   const mover = (paso) => {
@@ -49,12 +65,46 @@ function Practica({ titulo, notas, lineas = [], hoja, compas, espera, clave, cic
     setI(n)
   }
 
+  // siguiente nota, o final de la canción
+  const seguir = () => {
+    if (!ciclo && numero === total) setFin(true)
+    else mover(1)
+  }
+
+  // avanza mientras suene la voz (o un instrumento), sin mirar la afinación
+  function seguirVoz(pc) {
+    const v = voz.current, ahora = performance.now()
+    const dt = v.antes ? Math.min(ahora - v.antes, 60) : 0
+    v.antes = ahora
+    if (avance !== 'voz' || fin || callado) return
+    if (pc !== null) v.oida = ahora
+    if (!v.oida || ahora - v.oida > 150 || v.nota !== i) {
+      if (v.nota !== i) { v.nota = i; v.suma = 0; setLlevado(0) }
+      return
+    }
+    v.suma += dt
+    setLlevado(Math.min(1, v.suma / (segundos * 1000)))
+    if (v.suma >= segundos * 1000) { v.suma = 0; setLlevado(0); seguir() }
+  }
+
+  useEffect(() => { voz.current.suma = 0; setLlevado(0) }, [i, avance])
+
   useEffect(() => {
-    if (!logrado || !sola) return
+    if (avance !== 'voz' || !auto || fin) return
+    return sostener(meta.k, segundos)
+  }, [i, avance, auto, fin])
+
+  const tocar = (k) => {
+    if (k !== meta.k || fin) return
+    setTimeout(seguir, 220)
+  }
+
+  useEffect(() => {
+    if (avance !== 'afinando' || !logrado || !sola) return
     if (!ciclo && numero === total) return setFin(true)
     const espera = setTimeout(() => mover(1), rapido ? 350 : 900)
     return () => clearTimeout(espera)
-  }, [logrado, sola, i])
+  }, [logrado, sola, i, avance])
 
   useEffect(() => {
     if (!callado) return
@@ -68,6 +118,11 @@ function Practica({ titulo, notas, lineas = [], hoja, compas, espera, clave, cic
     <div className={hoja ? 'canta-cancion' : ''}>
       <Volver onClick={onBack} />
       <h1>{titulo}</h1>
+      <div className="segmentos">
+        {FORMAS.map(([id, n]) => (
+          <button key={id} className={avance === id ? 'on' : ''} aria-pressed={avance === id} onClick={() => { setFin(false); setAvance(id) }}>{n}</button>
+        ))}
+      </div>
       {lineas.length > 0 && (
         <div className="letra">
           <p>{lineas[linea].map((x, n) => <span key={n} className={x.paso === i ? 'canta' : ''}>{x.texto}</span>)}</p>
@@ -76,7 +131,16 @@ function Practica({ titulo, notas, lineas = [], hoja, compas, espera, clave, cic
       )}
       {hoja && <Hoja notas={hoja} sel={i} compas={compas} guia onElegir={(n) => { if (notas[n]?.k !== undefined) { setFin(false); setI(n) } }} />}
       {error && <p className="box">{error}</p>}
-      <div className="box c">
+      {avance === 'piano' && <Piano nombres activas={[meta.k]} onTecla={tocar} />}
+      {avance !== 'afinando' && (
+        <div className="box c">
+          <small>Nota {numero} de {total}</small>
+          <div className="big">{meta.n}</div>
+          <p><b>{fin ? '¡Canción completa!' : avance === 'voz' ? 'Canta y la canción te sigue' : 'Toca la tecla marcada'}</b></p>
+          {avance === 'voz' && <div className="sostener"><i style={{ width: `${llevado * 100}%` }} /></div>}
+        </div>
+      )}
+      {avance === 'afinando' && <div className="box c">
         <small>Nota {numero} de {total}</small>
         <div className="big">{meta.n}</div>
         <p className="mu">Estás cantando: <b>{dato?.nota ?? '—'}</b></p>
@@ -87,20 +151,31 @@ function Practica({ titulo, notas, lineas = [], hoja, compas, espera, clave, cic
         <p><b>{fin ? '¡Canción completa!' : consejo(dif, sostenido)}</b></p>
         <div className="sostener"><i style={{ width: `${sostenido * 100}%` }} /></div>
         <small>{logrado ? 'Nota completada' : sostenido > 0 ? `Sostenla: ${Math.round(sostenido * 100)} %` : 'Esta barra se llena en la zona verde'}</small>
-      </div>
+      </div>}
       {fin && <button className="main" onClick={() => { setFin(false); setI(primera) }}>Empezar otra vez</button>}
       <button className="main" onClick={() => { setCallado(true); play([meta.k]) }}>▶ Escuchar la nota</button>
       <div className="g g2" style={{ marginTop: 8 }}>
         <button onClick={() => mover(-1)}>Nota anterior</button>
         <button onClick={() => mover(1)}>Nota siguiente</button>
       </div>
-      <div style={{ marginTop: 8 }}>
-        <Interruptor activo={rapido} onCambio={cambiarRapido}>Captar rápido</Interruptor>
-      </div>
-      <div style={{ marginTop: 8 }}>
-        <Interruptor activo={sola} onCambio={setSola}>Pasar sola a la siguiente</Interruptor>
-      </div>
-      <p className="mu">Usa audífonos para que el micrófono no escuche el sonido de la app.</p>
+      {avance === 'afinando' && <>
+        <div style={{ marginTop: 8 }}>
+          <Interruptor activo={rapido} onCambio={cambiarRapido}>Captar rápido</Interruptor>
+        </div>
+        <div style={{ marginTop: 8 }}>
+          <Interruptor activo={sola} onCambio={setSola}>Pasar sola a la siguiente</Interruptor>
+        </div>
+      </>}
+      {avance === 'voz' && <>
+        <div style={{ marginTop: 8 }}>
+          <Interruptor activo={auto} onCambio={setAuto}>Piano de fondo</Interruptor>
+        </div>
+        <label className="pulso">
+          <span>Pulso <b>{pulso}</b></span>
+          <input type="range" min="40" max="160" step="2" value={pulso} onChange={(e) => setPulso(+e.target.value)} />
+        </label>
+      </>}
+      {avance !== 'piano' && <p className="mu">{avance === 'voz' && auto ? 'Con el piano de fondo usa audífonos, o la canción avanzará sola.' : 'Usa audífonos para que el micrófono no escuche el sonido de la app.'}</p>}
     </div>
   )
 }
@@ -146,7 +221,7 @@ export default function Canto({ onBack }) {
         </>
       ) : (
         <>
-          <p>La canción avanza cuando entonas cada nota.</p>
+          <p>Elige una canción para cantarla o tocarla.</p>
           <div className="g">
             {canciones.map((c) => <button key={c.titulo} onClick={() => setCancion(c.titulo)}><b>{c.titulo}</b></button>)}
           </div>

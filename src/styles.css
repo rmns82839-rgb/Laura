@@ -146,3 +146,5 @@ textarea.abc{font-family:monospace;font-size:13px}
 .apagada .silaba,.apagada .nombre{opacity:.55}
 .canta-cancion .hojas{max-height:138px;scroll-behavior:smooth;margin-bottom:8px}
 .canta-cancion .big{font-size:2.4rem}.canta-cancion .cercania{height:38px;margin-top:4px}.canta-cancion .box{padding:8px 10px}.canta-cancion .box p{margin:3px 0}
+.canta-cancion .piano{height:150px}
+label.pulso{display:block;margin-top:8px}
