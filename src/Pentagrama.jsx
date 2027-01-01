@@ -8,6 +8,7 @@ import { NOMBRES, aNotas, aTexto } from './partitura.js'
 import { leer } from './canciones.js'
 import { useCompas } from './useCompas.js'
 import { sostener } from './audio.js'
+import { Plegable } from './ui.jsx'
 
 export default function Pentagrama({ nombre, texto, pulso, compas, onCambio, onPulso, onCompas, onBack }) {
   const [notas, setNotas] = useState(() => aNotas(texto))
@@ -56,7 +57,9 @@ export default function Pentagrama({ nombre, texto, pulso, compas, onCambio, onP
     <div className="partitura">
       <Volver onClick={onBack} />
       <h1>Pentagrama</h1>
-      <p className="mu">Toca el pentagrama para poner una nota. Toca una nota para elegirla y vuelve a tocar arriba o abajo para moverla.</p>
+      <Plegable clave="ayuda-pentagrama" titulo="¿Cómo se usa?">
+        <p className="mu">Toca el pentagrama para poner una nota. Toca una nota para elegirla y vuelve a tocar arriba o abajo para moverla.</p>
+      </Plegable>
       <MiFoto nombre={nombre} />
       <Hoja notas={notas} sel={sel} compas={compas} onTocar={tocar} />
       <p className="estado">
@@ -75,6 +78,7 @@ export default function Pentagrama({ nombre, texto, pulso, compas, onCambio, onP
         <button disabled={!actual || actual.silencio} className={actual?.alt === 'b' ? 'on' : ''} onClick={() => cambiar({ alt: actual.alt === 'b' ? '' : 'b' })}>Bemol ♭</button>
       </div>
       <input placeholder="Sílaba de la nota elegida" disabled={!actual} value={actual?.letra ?? ''} onChange={(e) => cambiar({ letra: e.target.value })} />
+      <Plegable clave="mas-pentagrama" titulo="Borrar, insertar y tempo">
       <div className="g g2">
         <button disabled={!notas.length} onClick={() => { const n = actual ? sel : notas.length - 1; poner(notas.filter((_, i) => i !== n)); setSel(n) }}>Borrar nota</button>
         <button disabled={!historia.length} onClick={() => { const a = historia[historia.length - 1]; setHistoria(historia.slice(0, -1)); setNotas(a); onCambio(aTexto(a)); setSel(Math.min(sel, a.length)) }}>Deshacer</button>
@@ -85,6 +89,7 @@ export default function Pentagrama({ nombre, texto, pulso, compas, onCambio, onP
           <input type="range" min="40" max="180" step="2" value={pulso} onChange={(e) => onPulso(+e.target.value)} />
         </label>
       </div>
+      </Plegable>
       <button className="main" disabled={!notas.length} onClick={() => setAuto(!auto)}>{auto ? '❚❚ Detener' : '▶ Escuchar'}</button>
       <button className="main" onClick={onBack}>Listo</button>
     </div>

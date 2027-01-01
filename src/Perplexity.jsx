@@ -30,6 +30,7 @@ export default function Perplexity({ onLeido, cancion = '', clave = 'perplexity'
   const [respuesta, setRespuesta] = useRecordado(`${clave}-respuesta`, '')
   const [tono, setTono] = useRecordado(`${clave}-tono`, 'Original')
   const [aviso, setAviso] = useState('')
+  const [que, setQue] = useRecordado(`${clave}-que`, onAcordes ? 'acordes' : 'melodia')
 
   const copiar = (texto, si) => {
     navigator.clipboard.writeText(texto).then(() => setAviso(si), () => setAviso('No pude copiar la petición. Intenta de nuevo.'))
@@ -53,10 +54,14 @@ export default function Perplexity({ onLeido, cancion = '', clave = 'perplexity'
 
   return (
     <>
-      <h2>Con ayuda de Perplexity</h2>
-      {onAcordes && (
+      {onAcordes ? (
+        <div className="segmentos">
+          <button className={que === 'acordes' ? 'on' : ''} onClick={() => setQue('acordes')}>Acordes</button>
+          <button className={que === 'melodia' ? 'on' : ''} onClick={() => setQue('melodia')}>Melodía</button>
+        </div>
+      ) : null}
+      {que === 'acordes' && (
         <>
-          <p className="mu">Acordes: la canción completa en un solo cuadro.</p>
           <input placeholder="Nombre de la canción y autor" value={nombre} onChange={(e) => setNombre(e.target.value)} />
           <label className="campo">Tono
             <select value={tono} onChange={(e) => setTono(e.target.value)}>
@@ -67,10 +72,10 @@ export default function Perplexity({ onLeido, cancion = '', clave = 'perplexity'
             ? <a className="boton entero" href={`https://www.perplexity.ai/search?q=${encodeURIComponent(pedirAcordes(nombre.trim(), tono))}`} target="_blank" rel="noreferrer"
                 onClick={() => copiar(pedirAcordes(nombre.trim(), tono), 'Petición copiada. Si no aparece sola en Perplexity, pégala.')}>Pedir acordes a Perplexity</a>
             : <button className="main" disabled>Pedir acordes a Perplexity</button>}
-          <h2>Melodía</h2>
         </>
       )}
-      <p className="mu">Con una foto: toca el botón, adjunta la foto en Perplexity, pega la petición y envíala.</p>
+      {que === 'melodia' && (<>
+      <p className="mu">Con foto: adjúntala en Perplexity y pega la petición.</p>
       <a className="boton entero" href="https://www.perplexity.ai/" target="_blank" rel="noreferrer"
         onClick={() => copiar(PEDIR_FOTO, 'Petición copiada. Pégala en Perplexity junto con la foto.')}>Copiar petición y abrir Perplexity</a>
       {!onAcordes && (
@@ -87,6 +92,7 @@ export default function Perplexity({ onLeido, cancion = '', clave = 'perplexity'
         ? <a className="boton entero" href={`https://www.perplexity.ai/search?q=${encodeURIComponent(pedirCancion(nombre.trim()))}`} target="_blank" rel="noreferrer"
             onClick={() => copiar(pedirCancion(nombre.trim()), 'Petición copiada. Si no aparece sola en Perplexity, pégala.')}>Pedir melodía por el nombre</a>
         : <button className="main" disabled>Pedir melodía por el nombre</button>)}
+      </>)}
       <h2>Pega aquí la respuesta</h2>
       <button className="main" onClick={pegar}>Pegar lo que copié</button>
       <textarea className="abc" rows="6" spellCheck="false" placeholder={onAcordes ? 'O pégalo aquí' : 'X:1 …'} value={respuesta} onChange={(e) => setRespuesta(e.target.value)} />

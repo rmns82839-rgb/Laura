@@ -11,6 +11,8 @@ import Canciones from './Canciones.jsx'
 import Conectar from './Conectar.jsx'
 import { registerSW } from 'virtual:pwa-register'
 import './styles.css'
+import { Navegacion } from './navegacion.js'
+import { COLORES } from './colores.js'
 
 // busca versiones nuevas al volver a la app y se recarga sola
 registerSW({
@@ -19,32 +21,37 @@ registerSW({
 })
 
 const MENU = [
-  ['canciones', 'Canciones', 'La app te guía tecla por tecla', Canciones],
-  ['foto', 'Foto a partitura', 'Convierte una foto en notas', FotoAbc],
-  ['tocar', 'Tocar el piano', 'Las teclas suenan al tocarlas', Tocar],
-  ['escalas', 'Escalas en el piano', 'De la más sencilla a la más compleja', Escalas],
-  ['detector', '¿Qué nota es?', 'Escucha un sonido y te dice la nota', Detector],
-  ['canto', 'Entona tu voz', 'Te dice si cantas en la nota', Canto],
-  ['conectar', 'Conectar la organeta', 'Paso a paso con dibujos', Conectar],
+  ['canciones', 'Canciones', 'Te guía tecla por tecla', Canciones, '♫'],
+  ['foto', 'Foto a partitura', 'De una foto a notas', FotoAbc, '▣'],
+  ['tocar', 'Tocar el piano', 'Toca y escucha', Tocar, '▥'],
+  ['escalas', 'Escalas', 'De fácil a difícil', Escalas, '≋'],
+  ['detector', '¿Qué nota es?', 'Reconoce el sonido', Detector, '♪'],
+  ['canto', 'Entona tu voz', 'Revisa tu afinación', Canto, '◉'],
+  ['conectar', 'Conectar la organeta', 'Paso a paso con dibujos', Conectar, '⌁'],
 ]
 
 function App() {
   const [vista, setVista] = useRecordado('vista', null)
   const actual = MENU.find((m) => m[0] === vista)
-  if (actual) {
-    const Vista = actual[3]
-    return <main><Suspense fallback={<p>Cargando…</p>}><Vista onBack={() => setVista(null)} /></Suspense></main>
-  }
+  const Vista = actual?.[3]
   return (
-    <main>
-      <h1>Laura</h1>
-      <div className="g">
-        {MENU.map(([id, titulo, detalle]) => (
-          <button key={id} onClick={() => setVista(id)}><b>{titulo}</b><br /><small>{detalle}</small></button>
-        ))}
-      </div>
-      <Descargar />
-    </main>
+    <Navegacion.Provider value={{ menu: MENU, vista, ir: setVista }}>
+      {actual ? (
+        <main key={vista}><Suspense fallback={<p>Cargando…</p>}><Vista onBack={() => setVista(null)} /></Suspense></main>
+      ) : (
+        <main className="inicio">
+          <div className="marca-app"><img src="/pwa-192.png" alt="" /><div><h1>Laura</h1><p>Tu piano y tus canciones</p></div></div>
+          <div className="mosaico">
+            {MENU.map(([id, titulo, detalle, , icono], n) => (
+              <button key={id} style={{ '--tinte': COLORES[n] }} onClick={() => setVista(id)}>
+                <span>{icono}</span><b>{titulo}</b><small>{detalle}</small>
+              </button>
+            ))}
+          </div>
+          <Descargar />
+        </main>
+      )}
+    </Navegacion.Provider>
   )
 }
 

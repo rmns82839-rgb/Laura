@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { tecla } from './audio.js'
 import { useVertical } from './useVertical.js'
+import { colorDeTecla } from './colores.js'
 
 const NOMBRES = ['Do', '', 'Re', '', 'Mi', 'Fa', '', 'Sol', '', 'La', '', 'Si']
 const NEGRA = (i) => [1, 3, 6, 8, 10].includes(i % 12)
@@ -51,10 +52,10 @@ export default function Piano({ lista = [], guia = [], activas = [], externas = 
     }
     const clase = `${ahora.has(i) ? 'ahora' : ''} ${hundidas.has(i) ? 'press' : ''}`
     if (NEGRA(i)) {
-      negras.push(<div key={i} className={`b ${clase}`} {...eventos} style={{ left: `calc(${(blancas.length * 100) / cuantas}% - ${32 / cuantas}%)`, width: `${64 / cuantas}%` }}>{punto}</div>)
+      negras.push(<div key={i} className={`b ${clase}`} {...eventos} style={{ '--nota': colorDeTecla(i), left: `calc(${(blancas.length * 100) / cuantas}% - ${32 / cuantas}%)`, width: `${64 / cuantas}%` }}>{punto}</div>)
     } else {
       blancas.push(
-        <div key={i} className={`w ${clase}`} {...eventos}>
+        <div key={i} className={`w ${clase}`} style={{ '--nota': colorDeTecla(i) }} {...eventos}>
           {punto}
           {nombres && <small>{NOMBRES[i % 12]}{i >= 12 ? "'" : ''}</small>}
         </div>,

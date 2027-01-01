@@ -25,7 +25,7 @@ const PASOS = [
       <T x="39" y="92">USB-B</T><T x="250" y="92">USB-C</T>
     </Dibujo>
   )],
-  ['Abre Canciones o Practicar guiado, toca «Organeta por cable» y acepta el permiso.', (
+  ['Abre Canciones o Practicar guiado, abre la lista «Tocar aquí», elige «Organeta por cable» y acepta el permiso.', (
     <Dibujo alt="Botón Organeta por cable siendo presionado">
       <rect x="50" y="20" width="220" height="44" rx="12" fill="var(--ac)" />
       <T x="160" y="47" fill="#fff" fontSize="15" fontWeight="700">Organeta por cable</T>
@@ -56,7 +56,7 @@ export default function Conectar({ onBack }) {
       </div>
       <h2>Sin cable: con el micrófono</h2>
       <div className="box">
-        <p>Toca «Oír con micrófono», pon el celular cerca del parlante y sube el volumen. Usa un lugar en silencio.</p>
+        <p>En la lista «Tocar aquí» elige «Oír con micrófono», pon el celular cerca del parlante y sube el volumen. Usa un lugar en silencio.</p>
         <p>En las melodías toca una nota a la vez. En los acordes, hunde las 3 teclas juntas y sostenlas un momento.</p>
         <p className="mu">No uses el botón Auto mientras escucha.</p>
       </div>

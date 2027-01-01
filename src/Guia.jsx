@@ -13,6 +13,8 @@ import { useCable } from './useOrganeta.js'
 import { Icono } from './Figura.jsx'
 import { nombreFigura } from './figuras.js'
 import { transportar } from './transportar.js'
+import { Interruptor, Panel } from './ui.jsx'
+import { colorDeTecla } from './colores.js'
 
 // juegos: [{ nombre, pasos: [{ t: 'Do', k: [0], d: 1 }] }]
 export default function Guia({ titulo, juegos, onBack, onEditar, pulsoInicial = 80, compasInicial = 4, partitura, transportable }) {
@@ -29,6 +31,7 @@ export default function Guia({ titulo, juegos, onBack, onEditar, pulsoInicial = 
   const cortar = useRef(null)
   const tocadas = useRef(new Set())
   const [ayuda, setAyuda] = useState(false)
+  const [ajustes, setAjustes] = useState(false)
   const [fuente, setFuente] = useState(null) // null, 'cable' o 'micro'
   // semitonos que se sube o baja; se recuerda para cada canción
   const [tono, setTono] = useState(() => (transportable && +localStorage.getItem(`tono:${titulo}`)) || 0)
@@ -96,7 +99,7 @@ export default function Guia({ titulo, juegos, onBack, onEditar, pulsoInicial = 
     if (!auto && paso.k.includes(paso.k.find((k) => k % 12 === nota % 12)) && paso.k.every((k) => tiene.has(k % 12))) avanzar()
   })
   const soloNotas = pasos.every((p) => p.k.length <= 1)
-  const elegir = (f) => { setAuto(false); setFuente(fuente === f ? null : f) }
+  const elegir = (f) => { setAuto(false); setFuente(f || null) }
   // en pantalla se pintan en las dos octavas visibles
   const externas = cable.sostenidas.map((x) => (((x - 60) % 24) + 24) % 24)
 
@@ -114,28 +117,44 @@ export default function Guia({ titulo, juegos, onBack, onEditar, pulsoInicial = 
           <small>{lineas[linea + 1]?.map((x) => x.texto).join('')}</small>
         </div>
       )}
-      <div className="barras">
+      <div className="chips">
         {juegos.length > 1 && (
-          <div className="g g2 juegos">
+          <div className="segmentos ancho">
             {juegos.map((x, n) => (
               <button key={x.nombre} className={j === n ? 'on' : ''} onClick={() => { setAuto(false); setGrabando(false); setFuente(null); setJ(n); setI(0); tocadas.current.clear() }}>{x.nombre}</button>
             ))}
           </div>
         )}
-        <div className={`g ${onEditar && !partitura ? 'g3' : 'g2'} fuentes`}>
-          <button className={fuente === 'cable' ? 'on' : ''} onClick={() => elegir('cable')}>Organeta por cable</button>
-          <button className={fuente === 'micro' ? 'on' : ''} onClick={() => elegir('micro')}>Oír con micrófono</button>
-          {onEditar && <button onClick={() => { setAuto(false); setFuente(null); onEditar() }}>Letra y melodía</button>}
-          {partitura && <button className={verHoja ? 'on' : ''} onClick={() => setVerHoja(!verHoja)}>{verHoja ? 'Ocultar partitura' : 'Ver partitura'}</button>}
-        </div>
+        <select className={`chip ${fuente ? 'on' : ''}`} aria-label="Cómo escuchar lo que tocas" value={fuente ?? ''} onChange={(e) => elegir(e.target.value)}>
+          <option value="">Tocar aquí</option>
+          <option value="cable">Organeta por cable</option>
+          <option value="micro">Oír con micrófono</option>
+        </select>
         {transportable && (
-          <div className="g g3 tono">
-            <button disabled={tono <= -6} onClick={() => cambiarTono(tono - 1)}>Bajar tono</button>
-            <button className={tono ? 'on' : ''} onClick={() => cambiarTono(0)}>{tono === 0 ? 'Original' : `${tono > 0 ? '+' : '−'}${Math.abs(tono)} · Volver`}</button>
-            <button disabled={tono >= 6} onClick={() => cambiarTono(tono + 1)}>Subir tono</button>
+          <div className="tono">
+            <button aria-label="Bajar tono" disabled={tono <= -6} onClick={() => cambiarTono(tono - 1)}>−</button>
+            <button className={tono ? 'cambiado' : ''} title="Volver al tono original" onClick={() => cambiarTono(0)}>{tono === 0 ? 'Tono' : `Tono ${tono > 0 ? '+' : '−'}${Math.abs(tono)}`}</button>
+            <button aria-label="Subir tono" disabled={tono >= 6} onClick={() => cambiarTono(tono + 1)}>+</button>
           </div>
         )}
+        {partitura && <Interruptor activo={verHoja} onCambio={setVerHoja}>Partitura</Interruptor>}
+        <button className="chip" onClick={() => setAjustes(true)}>⚙ Ajustes</button>
       </div>
+      {ajustes && (
+        <Panel titulo="Ajustes" onCerrar={() => setAjustes(false)}>
+          <Interruptor activo={metronomo} onCambio={setMetronomo}>Metrónomo</Interruptor>
+          <label className="campo">Compás
+            <select value={compas} onChange={(e) => setCompas(+e.target.value)}>
+              {[2, 3, 4].map((c) => <option key={c} value={c}>{c}/4</option>)}
+            </select>
+          </label>
+          <div className="g g2">
+            <button onClick={() => { setAjustes(false); empezarMarca() }}>Marcar ritmo</button>
+            <button disabled={!ritmo} onClick={() => { setAuto(false); guardarRitmo(titulo, juegos[j].nombre, base, null); setVersion((v) => v + 1) }}>Borrar ritmo</button>
+          </div>
+          {onEditar && <button className="main" onClick={() => { setAjustes(false); setAuto(false); setFuente(null); onEditar() }}>Editar letra y melodía</button>}
+        </Panel>
+      )}
       {fuente === 'cable' && (
         <p className="estado">{cable.estado} <button className="enlace" onClick={() => { setFuente(null); setAyuda(true) }}>¿Cómo conecto?</button></p>
       )}
@@ -146,11 +165,13 @@ export default function Guia({ titulo, juegos, onBack, onEditar, pulsoInicial = 
       {!(verHoja && juegos[j].nombre === 'Melodía') && (
       <div className="notas" style={{ gridTemplateColumns: 'repeat(8, minmax(0, 1fr))' }}>
         {visibles.map((x, n) => x
-          ? <div key={n} className={`box c ${inicio + n === i ? 'sel' : ''}`} onClick={() => ir(inicio + n)}><b>{x.t}</b>{x.fig && <Icono fig={x.fig} punto={x.punto} silencio={!x.k.length} />}</div>
+          ? <div key={n} className={`ficha ${inicio + n === i ? 'sel' : ''}`} style={{ '--nota': x.k.length ? colorDeTecla(x.k[0]) : 'var(--mu)' }} onClick={() => ir(inicio + n)}><b>{x.t}</b>{x.fig && <Icono fig={x.fig} punto={x.punto} silencio={!x.k.length} />}</div>
           : <div key={n} />)}
       </div>
       )}
-      {paso.fig && <p className="estado">{nombreFigura(paso)}: dura {String(paso.d).replace('.', ',')} {paso.d === 1 ? 'tiempo' : 'tiempos'}</p>}
+      <p className="estado avance">
+        {grabando ? `Mantén el botón lo que dura cada nota. Nota ${i + 1} de ${pasos.length}.` : `Paso ${i + 1} de ${pasos.length}${paso.fig ? ` · ${nombreFigura(paso)}` : ''}`}
+      </p>
       <Piano nombres activas={paso.k} externas={externas} onTecla={alTocar} />
       {grabando ? (
         <div className="marcar">
@@ -161,24 +182,17 @@ export default function Guia({ titulo, juegos, onBack, onEditar, pulsoInicial = 
         </div>
       ) : (
         <div className="controles">
-          <button onClick={() => { setAuto(false); ir(i - 1) }}>Anterior</button>
-          <button className="main" onClick={() => { setFuente(null); setAuto(!auto) }}>{cuenta ? `Entra en ${compas - cuenta + 1}` : auto ? '❚❚ Pausa' : '▶ Auto'}</button>
-          <button onClick={() => { setAuto(false); ir(i + 1) }}>Siguiente</button>
+          <div className="transporte">
+            <button aria-label="Anterior" onClick={() => { setAuto(false); ir(i - 1) }}>⏮</button>
+            <button className="tocar-boton" onClick={() => { setFuente(null); setAuto(!auto) }}>{cuenta ? `Entra en ${compas - cuenta + 1}` : auto ? '❚❚ Pausa' : '▶ Auto'}</button>
+            <button aria-label="Siguiente" onClick={() => { setAuto(false); ir(i + 1) }}>⏭</button>
+          </div>
           <label>
             <span>Pulso <b>{pulso}</b></span>
             <input type="range" min="40" max="180" step="2" value={pulso} onChange={(e) => setPulso(+e.target.value)} />
           </label>
-          <div className="ritmo">
-            <button className={metronomo ? 'on' : ''} onClick={() => setMetronomo(!metronomo)}>Metrónomo</button>
-            <button onClick={() => setCompas(compas === 4 ? 3 : compas === 3 ? 2 : 4)}>Compás {compas}/4</button>
-            <button className={ritmo ? 'on' : ''} onClick={empezarMarca}>Marcar ritmo</button>
-            <button disabled={!ritmo} onClick={() => { setAuto(false); guardarRitmo(titulo, juegos[j].nombre, base, null); setVersion((v) => v + 1) }}>Borrar ritmo</button>
-          </div>
         </div>
       )}
-      <p className="mu">{grabando
-        ? `Canta y mantén el botón lo que dura cada nota. Suéltalo en las pausas. Nota ${i + 1} de ${pasos.length}.`
-        : `Paso ${i + 1} de ${pasos.length}. Hunde las teclas naranjas o usa Auto.`}</p>
     </div>
   )
 }

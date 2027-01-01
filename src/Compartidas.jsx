@@ -27,7 +27,6 @@ export default function Compartidas({ onAbrir }) {
 
   return (
     <>
-      <h2>Canciones del grupo</h2>
       {!dentro ? (
         <>
           <p className="mu">Escribe el código que te compartieron.</p>
@@ -37,14 +36,12 @@ export default function Compartidas({ onAbrir }) {
       ) : (
         <>
           {lista.length === 0 && <p className="mu">Todavía no hay canciones compartidas.</p>}
-          <div className="g">
-            {lista.map((c) => (admin ? (
-              <div key={c.id} className="g fila">
-                <button onClick={() => onAbrir(c)}><b>{c.titulo}</b></button>
-                <button onClick={() => borrar(c)}>{porBorrar === c.id ? '¿Seguro?' : 'Borrar'}</button>
-              </div>
-            ) : <button key={c.id} onClick={() => onAbrir(c)}><b>{c.titulo}</b></button>))}
-          </div>
+          {lista.map((c) => (
+            <div key={c.id} className="fila-cancion">
+              <button onClick={() => onAbrir(c)}>{c.titulo}</button>
+              {admin && <button className="icono-boton" aria-label={`Borrar ${c.titulo}`} onClick={() => borrar(c)}>{porBorrar === c.id ? '¿Sí?' : '🗑'}</button>}
+            </div>
+          ))}
           <div className="g g2">
             <button onClick={actualizar}>Actualizar</button>
             <button onClick={() => { nube.salir(); setLista([]); setDentro(false); setAviso('') }}>Salir del grupo</button>

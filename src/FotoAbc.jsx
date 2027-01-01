@@ -4,6 +4,7 @@ import Volver from './Volver.jsx'
 import Recorte from './Recorte.jsx'
 import Resultado from './Resultado.jsx'
 import Perplexity from './Perplexity.jsx'
+import { Plegable } from './ui.jsx'
 import { aAbc, dudosos } from './omr/aAbc.js'
 
 export default function FotoAbc({ onBack }) {
@@ -78,13 +79,16 @@ export default function FotoAbc({ onBack }) {
     <>
       <Volver onClick={onBack} />
       <h1>Foto a partitura</h1>
-      <p className="mu">Funciona con partituras impresas, derechas y sencillas: piano en clave de sol y de fa, compás 4/4, de redondas a corcheas.</p>
-      <p className="mu">También lee la melodía de himnarios: elige «Himnario» al marcar.</p>
-      <p className="mu">No lee la letra. Revisa siempre el resultado.</p>
+      <label className="main boton">Tomar foto<input type="file" accept="image/*" capture="environment" onChange={cargar} hidden /></label>
       <label className="boton entero">Elegir foto o captura<input type="file" accept="image/*" onChange={cargar} hidden /></label>
-      <label className="boton entero">Tomar foto<input type="file" accept="image/*" capture="environment" onChange={cargar} hidden /></label>
       {estado && <p className="box">{estado}</p>}
-      <Perplexity onLeido={(abc) => setLeido({ abc, malos: [], externo: true })} />
+      <Plegable clave="ayuda-foto" titulo="¿Qué fotos lee?">
+        <p className="mu">Partituras impresas, derechas y sencillas: piano en clave de sol y de fa, compás 4/4, de redondas a corcheas.</p>
+        <p className="mu">De himnarios lee la melodía: elige «Himnario» al marcar. No lee la letra.</p>
+      </Plegable>
+      <Plegable clave="foto-perplexity" titulo="Con ayuda de Perplexity">
+        <Perplexity onLeido={(abc) => setLeido({ abc, malos: [], externo: true })} />
+      </Plegable>
     </>
   )
 }

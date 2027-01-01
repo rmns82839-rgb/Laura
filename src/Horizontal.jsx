@@ -24,9 +24,13 @@ export default function Horizontal() {
     }
   }
 
+  if (aviso) return (
+    <button className="icono-boton aviso-giro" onClick={() => setAviso(false)}>Gira el celular</button>
+  )
+
   return (
-    <button onClick={alternar}>
-      {aviso ? 'Gira el celular' : activo ? 'Salir de horizontal' : '⟳ Horizontal'}
+    <button className="icono-boton" onClick={alternar} aria-label={activo ? 'Salir de horizontal' : 'Horizontal'} title="Horizontal">
+      {activo ? '⤡' : '⟳'}
     </button>
   )
 }

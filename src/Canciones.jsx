@@ -8,6 +8,7 @@ import Pentagrama from './Pentagrama.jsx'
 import Volver from './Volver.jsx'
 import Compartidas from './Compartidas.jsx'
 import Perplexity from './Perplexity.jsx'
+import { Plegable } from './ui.jsx'
 import VistaAcordes from './VistaAcordes.jsx'
 import * as nube from './nube.js'
 
@@ -127,7 +128,6 @@ export default function Canciones({ onBack }) {
         <Volver onClick={() => { setForm(null); setBorrar(false); setEstadoNube(''); setConPerplexity(false) }} />
         <h1>{form.id ? 'Editar canción' : 'Nueva canción'}</h1>
         <input ref={campoNombre} placeholder="Nombre del himno o coro" value={form.titulo} onChange={(e) => cambiar({ titulo: e.target.value })} />
-        <p className="mu">También puedes pegar una partitura en formato ABC.</p>
         <button className="main" onClick={() => { setAviso(''); setConPerplexity(!conPerplexity) }}>{conPerplexity ? 'Cerrar Perplexity' : 'Completar con Perplexity'}</button>
         {conPerplexity && (
           <Perplexity clave="perplexity-form" usar="Poner en la canción" onLeido={dePerplexity} onAcordes={ponerAcordes}
@@ -137,13 +137,13 @@ export default function Canciones({ onBack }) {
         <h2>1. Letra y acordes</h2>
         <textarea rows="7" placeholder="[Sol]Primera línea [Do]de la letra" value={form.texto}
           onChange={(e) => escribir('texto', e.target.value)} />
-        <p className="mu">Como en el libro, o con cada acorde entre corchetes antes de su sílaba.</p>
+        <p className="mu">Acordes encima de la letra, o entre corchetes.</p>
         {acordes.errores.length > 0 && <p className="box">No entiendo: {acordes.errores.join(', ')}</p>}
         <VistaAcordes pasos={acordes.pasos} lineas={acordes.lineas} />
         <h2>2. Melodía</h2>
         <button className="main" disabled={malaMelodia} onClick={() => setPentagrama(true)}>Editar en pentagrama</button>
         <textarea rows="5" placeholder="Sol La Si Do' -" value={form.melodia} onChange={(e) => escribir('melodia', e.target.value)} />
-        <p className="mu">Solo las notas. "-" alarga una nota y Do' es el Do agudo.</p>
+        <p className="mu">"-" alarga la nota y Do' es el Do agudo.</p>
         {malaMelodia && <p className="box">En la melodía deja solo notas, sin letra ni acordes como Am.</p>}
         {!listo && (
           <p className="box">
@@ -170,30 +170,28 @@ export default function Canciones({ onBack }) {
       <Volver onClick={onBack} />
       <h1>Canciones</h1>
       <button className="main" onClick={() => { setAviso(''); setForm({ titulo: '', texto: '', melodia: '', nuevoId: String(Date.now()) }) }}>+ Agregar canción</button>
-      {mias.length > 0 && <h2>Mis canciones</h2>}
-      <div className="g">
-        {mias.map((c) => (
-          <div key={c.id} className="g fila">
-            <button onClick={() => setActual(c)}><b>{c.titulo}</b></button>
-            <button onClick={() => editar(c)}>Editar</button>
-          </div>
-        ))}
-      </div>
-      {hayNube && <Compartidas onAbrir={setActual} />}
-      <h2>Acordes del himnario</h2>
-      <p className="mu">Toca «Completar» para pegarle letra y melodía. Queda solo en tu celular.</p>
-      <div className="g">
+      {mias.length > 0 && (
+        <Plegable clave="mias" titulo="Mis canciones" cuantas={mias.length} abierta>
+          {mias.map((c) => (
+            <div key={c.id} className="fila-cancion">
+              <button onClick={() => setActual(c)}>{c.titulo}</button>
+              <button className="icono-boton" aria-label={`Editar ${c.titulo}`} onClick={() => editar(c)}>✎</button>
+            </div>
+          ))}
+        </Plegable>
+      )}
+      {hayNube && <Plegable clave="grupo" titulo="Canciones del grupo"><Compartidas onAbrir={setActual} /></Plegable>}
+      <Plegable clave="himnario" titulo="Acordes del himnario" cuantas={HIMNARIO.length}>
         {HIMNARIO.map((c) => (
-          <div key={c.titulo} className="g fila">
-            <button onClick={() => setActual(mias.find((x) => x.titulo === c.titulo) ?? c)}><b>{c.titulo}</b></button>
-            <button onClick={() => editar(mias.find((x) => x.titulo === c.titulo) ?? c)}>Completar</button>
+          <div key={c.titulo} className="fila-cancion">
+            <button onClick={() => setActual(mias.find((x) => x.titulo === c.titulo) ?? c)}>{c.titulo}</button>
+            <button className="icono-boton" aria-label={`Completar ${c.titulo}`} onClick={() => editar(mias.find((x) => x.titulo === c.titulo) ?? c)}>✎</button>
           </div>
         ))}
-      </div>
-      <h2>Para practicar</h2>
-      <div className="g">
-        {CLASICAS.map((c) => <button key={c.id} onClick={() => setActual(c)}><b>{c.titulo}</b></button>)}
-      </div>
+      </Plegable>
+      <Plegable clave="clasicas" titulo="Para practicar" cuantas={CLASICAS.length}>
+        {CLASICAS.map((c) => <div key={c.id} className="fila-cancion"><button onClick={() => setActual(c)}>{c.titulo}</button></div>)}
+      </Plegable>
     </>
   )
 }

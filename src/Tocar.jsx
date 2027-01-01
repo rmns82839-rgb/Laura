@@ -14,7 +14,7 @@ export default function Tocar({ onBack, guia = [], titulo = 'Tocar el piano' }) 
           {guia.map((x, i) => <div key={i} className="box c"><b>{x.n}</b></div>)}
         </div>
       )}
-      <div className="g g3">
+      <div className="segmentos">
         {[[-1, 'Grave'], [0, 'Medio'], [1, 'Agudo']].map(([o, n]) => (
           <button key={o} className={octava === o ? 'on' : ''} aria-pressed={octava === o} onClick={() => setOctava(o)}>{n}</button>
         ))}

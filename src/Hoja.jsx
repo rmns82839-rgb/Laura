@@ -3,6 +3,7 @@ import { Nota, Silencio } from './Figura.jsx'
 import { dura } from './figuras.js'
 import { NOMBRES } from './partitura.js'
 import { useVertical } from './useVertical.js'
+import { COLORES } from './colores.js'
 
 const ANCHO = 36, MARGEN = 44, ALTO = 124, BASE = 82 // BASE: línea de abajo (Mi)
 const yDe = (grado) => BASE - (grado - 2) * 5
@@ -46,13 +47,13 @@ export default function Hoja({ notas, sel, compas, onTocar }) {
             return (
               <g key={i}>
                 {i === sel && <rect x={x - 14} y="4" width={ANCHO - 4} height={ALTO - 8} rx="6" className="marca" />}
-                {p.silencio ? <Silencio x={x} y={BASE - 20} fig={p.fig} punto={p.punto} /> : <>
+                {p.silencio ? <Silencio x={x} y={BASE - 20} fig={p.fig} punto={p.punto} /> : <g style={{ color: COLORES[p.grado % 7] }}>
                   {(p.grado === 0 || p.grado >= 12) && <line x1={x - 10} x2={x + 10} y1={yDe(p.grado === 0 ? 0 : 12)} y2={yDe(p.grado === 0 ? 0 : 12)} className="raya" />}
                   {p.alt && <text x={x - 14} y={y + 4} className="alt">{p.alt === '#' ? '♯' : '♭'}</text>}
                   <Nota x={x} y={y} fig={p.fig} punto={p.punto} abajo={p.grado >= 6} />
-                </>}
+                </g>}
                 <text x={x} y={ALTO - 16} className="silaba">{p.letra.trim()}</text>
-                <text x={x} y={ALTO - 4} className="nombre">{p.silencio ? '' : NOMBRES[p.grado % 7]}</text>
+                <text x={x} y={ALTO - 4} className="nombre" style={{ fill: COLORES[p.grado % 7] }}>{p.silencio ? '' : NOMBRES[p.grado % 7]}</text>
                 {barras[i] && <line x1={x + 20} x2={x + 20} y1={BASE - 40} y2={BASE} className="raya" />}
               </g>
             )
