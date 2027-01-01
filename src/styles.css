@@ -39,6 +39,8 @@ input[type=range]{width:100%;accent-color:var(--ac)}
 .pasos{display:grid;gap:10px}.dibujo{display:block;width:100%;max-width:320px;margin:6px auto 0}
 button.enlace{min-height:0;padding:2px 8px;font-size:13px}
 @media (orientation:landscape){.pasos{grid-template-columns:1fr 1fr}}
+.ritmo{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.marcar{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:10px}.marcar .main{margin:0;min-height:80px;touch-action:none;user-select:none;-webkit-touch-callout:none}
 .cabeza{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"a b" "t t";gap:8px}
 .cabeza>:nth-child(1){grid-area:a}.cabeza>:nth-child(2){grid-area:b}.cabeza h1{grid-area:t}
 /* Celular acostado: el piano llena la pantalla */
@@ -63,4 +65,6 @@ button.enlace{min-height:0;padding:2px 8px;font-size:13px}
  .fuentes{margin:0}.fuentes button{min-height:30px;padding:0}.tocar .estado{margin:0;line-height:1.2}
  .juegos+.fuentes{margin:0}
  .barras{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+ .ritmo{grid-template-columns:repeat(4,1fr);gap:6px}.controles .ritmo button{min-height:32px;padding:0;font-size:14px}
+ .marcar{margin:0;gap:6px}.marcar .main,.marcar button{min-height:64px}
 }

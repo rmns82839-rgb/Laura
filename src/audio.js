@@ -34,3 +34,34 @@ export function tecla(p) {
 
 // En pantallas táctiles el navegador habilita el sonido al levantar el dedo
 addEventListener('pointerup', () => ctx?.state !== 'running' && audio())
+
+// Nota que suena lo que dura y se suelta suave. Devuelve una función para cortarla.
+export function sostener(p, segundos = 8) {
+  const c = audio(), t = c.currentTime, g = c.createGain()
+  const fin = t + Math.max(0.12, segundos)
+  g.gain.setValueAtTime(0, t)
+  g.gain.linearRampToValueAtTime(0.28, t + 0.02)
+  g.gain.setTargetAtTime(0.14, t + 0.03, 0.5)
+  g.gain.setTargetAtTime(0, fin, 0.07)
+  g.connect(c.destination)
+  const osciladores = [1, 0.35, 0.15].map((vol, i) => {
+    const o = c.createOscillator(), a = c.createGain()
+    o.frequency.value = 261.63 * 2 ** (p / 12) * (i + 1)
+    a.gain.value = vol
+    o.connect(a).connect(g); o.start(t); o.stop(fin + 0.6)
+    return o
+  })
+  return () => {
+    g.gain.cancelScheduledValues(c.currentTime)
+    g.gain.setTargetAtTime(0, c.currentTime, 0.07)
+    osciladores.forEach((o) => o.stop(c.currentTime + 0.5))
+  }
+}
+
+export function golpe(cuando, fuerte) {
+  const c = audio(), o = c.createOscillator(), g = c.createGain()
+  o.frequency.value = fuerte ? 1600 : 1000
+  g.gain.setValueAtTime(fuerte ? 0.35 : 0.2, cuando)
+  g.gain.exponentialRampToValueAtTime(0.001, cuando + 0.05)
+  o.connect(g).connect(c.destination); o.start(cuando); o.stop(cuando + 0.06)
+}

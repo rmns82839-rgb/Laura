@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import Piano from './Piano.jsx'
 import Volver from './Volver.jsx'
-import { tecla } from './audio.js'
+import { audio, sostener } from './audio.js'
+import { useCompas } from './useCompas.js'
+import { calcularRitmo, guardarRitmo, leerRitmo } from './ritmo.js'
 import Oyente from './Oyente.jsx'
 import OyenteAcorde from './OyenteAcorde.jsx'
 import Conectar from './Conectar.jsx'
@@ -12,11 +14,19 @@ export default function Guia({ titulo, juegos, onBack, onEditar }) {
   const [j, setJ] = useState(0)
   const [i, setI] = useState(0)
   const [auto, setAuto] = useState(false)
-  const [seg, setSeg] = useState(1)
+  const [pulso, setPulso] = useState(80)
+  const [metronomo, setMetronomo] = useState(true)
+  const [compas, setCompas] = useState(4)
+  const [grabando, setGrabando] = useState(false)
+  const [, setVersion] = useState(0)
+  const marcas = useRef([])
+  const cortar = useRef(null)
   const tocadas = useRef(new Set())
   const [ayuda, setAyuda] = useState(false)
   const [fuente, setFuente] = useState(null) // null, 'cable' o 'micro'
-  const pasos = juegos[j].pasos
+  const base = juegos[j].pasos
+  const ritmo = leerRitmo(titulo, juegos[j].nombre, base)
+  const pasos = ritmo?.length === base.length ? base.map((p, n) => ({ ...p, ...ritmo[n] })) : base
   const lineas = juegos[j].lineas ?? []
   const paso = pasos[i]
   // los pasos alargados conservan la línea del último que la tenía
@@ -27,16 +37,30 @@ export default function Guia({ titulo, juegos, onBack, onEditar }) {
     setI((n + pasos.length) % pasos.length)
   }
 
-  // auto pasador: suena el paso y avanza según el temporizador
-  useEffect(() => {
-    if (!auto) return
-    paso.k.forEach((k) => tecla(k))
-    const t = setTimeout(() => {
-      if (i + 1 < pasos.length) ir(i + 1)
-      else { setAuto(false); ir(0) }
-    }, seg * 1000 * (paso.d || 1))
-    return () => clearTimeout(t)
-  }, [auto, i, j])
+  // auto pasador a tempo, con metrónomo
+  const cuenta = useCompas({
+    activo: auto, pasos, desde: i, pulso, compas, metronomo,
+    alPaso: (n) => { tocadas.current.clear(); setI(n) },
+    alFin: () => { setAuto(false); setI(0) },
+  })
+
+  // marcar el ritmo: mantener el botón lo que dura cada nota
+  const empezarMarca = () => { setAuto(false); setFuente(null); marcas.current = []; setI(0); setGrabando(true) }
+  const bajar = (e) => {
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+    cortar.current = paso.k.map((k) => sostener(k))
+    marcas.current.push({ inicio: audio().currentTime })
+  }
+  const subir = () => {
+    if (!cortar.current) return
+    cortar.current.forEach((f) => f())
+    cortar.current = null
+    marcas.current[marcas.current.length - 1].fin = audio().currentTime
+    if (i + 1 < pasos.length) return setI(i + 1)
+    guardarRitmo(titulo, juegos[j].nombre, base, calcularRitmo(marcas.current, pulso))
+    setGrabando(false)
+    setI(0)
+  }
 
   // sin auto: avanza cuando hundes las teclas correctas
   const alTocar = (k) => {
@@ -73,7 +97,7 @@ export default function Guia({ titulo, juegos, onBack, onEditar }) {
         {juegos.length > 1 && (
           <div className="g g2 juegos">
             {juegos.map((x, n) => (
-              <button key={x.nombre} className={j === n ? 'on' : ''} onClick={() => { setAuto(false); setFuente(null); setJ(n); setI(0); tocadas.current.clear() }}>{x.nombre}</button>
+              <button key={x.nombre} className={j === n ? 'on' : ''} onClick={() => { setAuto(false); setGrabando(false); setFuente(null); setJ(n); setI(0); tocadas.current.clear() }}>{x.nombre}</button>
             ))}
           </div>
         )}
@@ -95,16 +119,33 @@ export default function Guia({ titulo, juegos, onBack, onEditar }) {
           : <div key={n} />)}
       </div>
       <Piano nombres activas={paso.k} externas={externas} onTecla={alTocar} />
-      <div className="controles">
-        <button onClick={() => ir(i - 1)}>Anterior</button>
-        <button className="main" onClick={() => { setFuente(null); setAuto(!auto) }}>{auto ? '❚❚ Pausa' : '▶ Auto'}</button>
-        <button onClick={() => ir(i + 1)}>Siguiente</button>
-        <label>
-          <span>Cada <b>{seg.toFixed(1)} s</b></span>
-          <input type="range" min="0.3" max="4" step="0.1" value={seg} onChange={(e) => setSeg(+e.target.value)} />
-        </label>
-      </div>
-      <p className="mu">Paso {i + 1} de {pasos.length}. Hunde las teclas naranjas y avanza solo, o usa Auto.</p>
+      {grabando ? (
+        <div className="marcar">
+          <button className="main" onPointerDown={bajar} onPointerUp={subir} onPointerCancel={subir} onContextMenu={(e) => e.preventDefault()}>
+            Mantén aquí: <b>{paso.t}</b>
+          </button>
+          <button onClick={() => { cortar.current?.forEach((f) => f()); cortar.current = null; setGrabando(false); setI(0) }}>Cancelar</button>
+        </div>
+      ) : (
+        <div className="controles">
+          <button onClick={() => { setAuto(false); ir(i - 1) }}>Anterior</button>
+          <button className="main" onClick={() => { setFuente(null); setAuto(!auto) }}>{cuenta ? `Entra en ${compas - cuenta + 1}` : auto ? '❚❚ Pausa' : '▶ Auto'}</button>
+          <button onClick={() => { setAuto(false); ir(i + 1) }}>Siguiente</button>
+          <label>
+            <span>Pulso <b>{pulso}</b></span>
+            <input type="range" min="40" max="180" step="2" value={pulso} onChange={(e) => setPulso(+e.target.value)} />
+          </label>
+          <div className="ritmo">
+            <button className={metronomo ? 'on' : ''} onClick={() => setMetronomo(!metronomo)}>Metrónomo</button>
+            <button onClick={() => setCompas(compas === 4 ? 3 : compas === 3 ? 2 : 4)}>Compás {compas}/4</button>
+            <button className={ritmo ? 'on' : ''} onClick={empezarMarca}>Marcar ritmo</button>
+            <button disabled={!ritmo} onClick={() => { setAuto(false); guardarRitmo(titulo, juegos[j].nombre, base, null); setVersion((v) => v + 1) }}>Borrar ritmo</button>
+          </div>
+        </div>
+      )}
+      <p className="mu">{grabando
+        ? `Canta y mantén el botón lo que dura cada nota. Suéltalo en las pausas. Nota ${i + 1} de ${pasos.length}.`
+        : `Paso ${i + 1} de ${pasos.length}. Hunde las teclas naranjas o usa Auto.`}</p>
     </div>
   )
 }
