@@ -8,15 +8,17 @@ import Oyente from './Oyente.jsx'
 import OyenteAcorde from './OyenteAcorde.jsx'
 import Conectar from './Conectar.jsx'
 import { useCable } from './useOrganeta.js'
+import { Icono } from './Figura.jsx'
+import { nombreFigura } from './figuras.js'
 
 // juegos: [{ nombre, pasos: [{ t: 'Do', k: [0], d: 1 }] }]
-export default function Guia({ titulo, juegos, onBack, onEditar }) {
+export default function Guia({ titulo, juegos, onBack, onEditar, pulsoInicial = 80, compasInicial = 4 }) {
   const [j, setJ] = useState(0)
   const [i, setI] = useState(0)
   const [auto, setAuto] = useState(false)
-  const [pulso, setPulso] = useState(80)
+  const [pulso, setPulso] = useState(pulsoInicial)
   const [metronomo, setMetronomo] = useState(true)
-  const [compas, setCompas] = useState(4)
+  const [compas, setCompas] = useState(compasInicial)
   const [grabando, setGrabando] = useState(false)
   const [, setVersion] = useState(0)
   const marcas = useRef([])
@@ -35,6 +37,13 @@ export default function Guia({ titulo, juegos, onBack, onEditar }) {
   const ir = (n) => {
     tocadas.current.clear()
     setI((n + pasos.length) % pasos.length)
+  }
+
+  // al tocar, los silencios se saltan solos
+  const avanzar = () => {
+    let n = i + 1
+    while (n < pasos.length && !pasos[n].k.length) n += 1
+    ir(n)
   }
 
   // auto pasador a tempo, con metrónomo
@@ -66,15 +75,15 @@ export default function Guia({ titulo, juegos, onBack, onEditar }) {
   const alTocar = (k) => {
     if (auto || !paso.k.includes(k)) return
     tocadas.current.add(k)
-    if (paso.k.every((x) => tocadas.current.has(x))) ir(i + 1)
+    if (paso.k.every((x) => tocadas.current.has(x))) avanzar()
   }
 
   // organeta: vale la nota en cualquier octava
   const cable = useCable(fuente === 'cable', (nota, abajo) => {
     const tiene = new Set(abajo.map((x) => x % 12))
-    if (!auto && paso.k.includes(paso.k.find((k) => k % 12 === nota % 12)) && paso.k.every((k) => tiene.has(k % 12))) ir(i + 1)
+    if (!auto && paso.k.includes(paso.k.find((k) => k % 12 === nota % 12)) && paso.k.every((k) => tiene.has(k % 12))) avanzar()
   })
-  const soloNotas = pasos.every((p) => p.k.length === 1)
+  const soloNotas = pasos.every((p) => p.k.length <= 1)
   const elegir = (f) => { setAuto(false); setFuente(fuente === f ? null : f) }
   // en pantalla se pintan en las dos octavas visibles
   const externas = cable.sostenidas.map((x) => (((x - 60) % 24) + 24) % 24)
@@ -111,13 +120,14 @@ export default function Guia({ titulo, juegos, onBack, onEditar }) {
         <p className="estado">{cable.estado} <button className="enlace" onClick={() => { setFuente(null); setAyuda(true) }}>¿Cómo conecto?</button></p>
       )}
       {fuente === 'micro' && (soloNotas
-        ? <Oyente alOir={(pc) => { if (paso.k[0] % 12 === pc) ir(i + 1) }} />
-        : <OyenteAcorde clases={paso.k.map((k) => k % 12)} alAcertar={() => ir(i + 1)} />)}
+        ? <Oyente alOir={(pc) => { if (paso.k[0] % 12 === pc) avanzar() }} />
+        : <OyenteAcorde clases={paso.k.map((k) => k % 12)} alAcertar={avanzar} />)}
       <div className="notas" style={{ gridTemplateColumns: 'repeat(8, minmax(0, 1fr))' }}>
         {visibles.map((x, n) => x
-          ? <div key={n} className={`box c ${inicio + n === i ? 'sel' : ''}`} onClick={() => ir(inicio + n)}><b>{x.t}</b></div>
+          ? <div key={n} className={`box c ${inicio + n === i ? 'sel' : ''}`} onClick={() => ir(inicio + n)}><b>{x.t}</b>{x.fig && <Icono fig={x.fig} punto={x.punto} silencio={!x.k.length} />}</div>
           : <div key={n} />)}
       </div>
+      {paso.fig && <p className="estado">{nombreFigura(paso)}: dura {String(paso.d).replace('.', ',')} {paso.d === 1 ? 'tiempo' : 'tiempos'}</p>}
       <Piano nombres activas={paso.k} externas={externas} onTecla={alTocar} />
       {grabando ? (
         <div className="marcar">

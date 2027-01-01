@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { CLASICAS, HIMNARIO, leer } from './canciones.js'
 import Guia from './Guia.jsx'
+import Pentagrama from './Pentagrama.jsx'
 import Volver from './Volver.jsx'
 
 const CLAVE = 'mis-canciones'
@@ -13,6 +14,7 @@ export default function Canciones({ onBack }) {
   const [actual, setActual] = useState(null)
   const [form, setForm] = useState(null)
   const [borrar, setBorrar] = useState(false)
+  const [pentagrama, setPentagrama] = useState(false)
 
   const guardar = (lista) => {
     setMias(lista)
@@ -32,7 +34,15 @@ export default function Canciones({ onBack }) {
     if (actual.tipo === 'acordes' && actual.melodia?.trim()) {
       juegos.push({ nombre: 'Melodía', ...leer(actual.melodia, 'notas') })
     }
-    return <Guia titulo={actual.titulo} juegos={juegos} onBack={() => setActual(null)} onEditar={() => editar(actual)} />
+    return <Guia titulo={actual.titulo} pulsoInicial={actual.pulso} compasInicial={actual.compas} juegos={juegos} onBack={() => setActual(null)} onEditar={() => editar(actual)} />
+  }
+
+  if (form && pentagrama) {
+    return <Pentagrama texto={form.melodia} pulso={form.pulso ?? 80} compas={form.compas ?? 4}
+      onCambio={(melodia) => setForm((f) => ({ ...f, melodia }))}
+      onPulso={(pulso) => setForm((f) => ({ ...f, pulso }))}
+      onCompas={(compas) => setForm((f) => ({ ...f, compas }))}
+      onBack={() => setPentagrama(false)} />
   }
 
   if (form) {
@@ -53,6 +63,7 @@ export default function Canciones({ onBack }) {
         <p className="mu">Como en el libro, o con cada acorde entre corchetes antes de su sílaba.</p>
         {acordes.errores.length > 0 && <p className="box">No entiendo: {acordes.errores.join(', ')}</p>}
         <h2>2. Melodía</h2>
+        <button className="main" disabled={malaMelodia} onClick={() => setPentagrama(true)}>Editar en pentagrama</button>
         <textarea rows="5" placeholder="Sol La Si Do' -" value={form.melodia} onChange={(e) => cambiar({ melodia: e.target.value })} />
         <p className="mu">Solo las notas. "-" alarga una nota y Do' es el Do agudo.</p>
         {malaMelodia && <p className="box">En la melodía deja solo notas, sin letra ni acordes como Am.</p>}
@@ -63,6 +74,7 @@ export default function Canciones({ onBack }) {
             tipo: solo ? 'notas' : 'acordes',
             texto: solo ? form.melodia : form.texto,
             melodia: solo ? '' : form.melodia,
+            pulso: form.pulso, compas: form.compas,
           }
           guardar([...mias.filter((x) => x.id !== c.id), c])
           setForm(null)

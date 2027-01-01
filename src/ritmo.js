@@ -1,5 +1,5 @@
 // Ritmo marcado a mano, guardado en el celular. d: pulsos hasta la siguiente, s: pulsos que suena
-const clave = (titulo, nombre, pasos) => `ritmo:${titulo}:${nombre}:${pasos.map((p) => p.t).join()}`
+const clave = (titulo, nombre, pasos) => `ritmo:${titulo}:${nombre}:${pasos.map((p) => (p.fig ? p.t + p.d : p.t)).join()}`
 
 export function leerRitmo(titulo, nombre, pasos) {
   try { return JSON.parse(localStorage.getItem(clave(titulo, nombre, pasos))) } catch { return null }

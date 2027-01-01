@@ -1,9 +1,17 @@
+import { dura } from './figuras.js'
+
 const PC = { do: 0, re: 2, mi: 4, fa: 5, sol: 7, la: 9, si: 11, c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 }
 const TIPOS = { '': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], maj7: [0, 4, 7, 11], sus4: [0, 5, 7], dim: [0, 3, 6] }
 // Acepta Do Re Mi y también C D E; en "D/E" se toca el acorde D
 const RE = /^([Dd]o|DO|[Rr]e|RE|[Mm]i|MI|[Ff]a|FA|[Ss]ol|SOL|[Ll]a|LA|[Ss]i|SI|[A-G])([#♯b♭]?)(maj7|sus4|m7|m|7|dim)?(?:\/[A-Za-z]+[#♯b♭]?)?(['’]?)$/
 
 function paso(w, tipo) {
+  // en la melodía cada nota puede traer su figura: "Mi:n." o un silencio "Sil:c"
+  const f = tipo === 'notas' && w.match(/^(.+):([rbncs])(\.?)$/)
+  if (f) {
+    const base = /^sil$/i.test(f[1]) ? { t: 'Sil.', k: [], letra: '' } : paso(f[1], tipo)
+    return base && { ...base, d: dura(f[2], f[3]), fig: f[2], punto: !!f[3] }
+  }
   const m = w.match(RE)
   if (!m || (tipo === 'notas' && m[3])) return null
   const [, nombre, alt, sufijo = '', agudo] = m

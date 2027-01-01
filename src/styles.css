@@ -41,6 +41,13 @@ button.enlace{min-height:0;padding:2px 8px;font-size:13px}
 @media (orientation:landscape){.pasos{grid-template-columns:1fr 1fr}}
 .ritmo{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .marcar{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:10px}.marcar .main{margin:0;min-height:80px;touch-action:none;user-select:none;-webkit-touch-callout:none}
+.icono{display:block;margin:2px auto 0;width:20px;height:29px}
+.hojas{max-height:38vh;overflow-y:auto;background:#fff;color:#111;border-radius:10px;border:1px solid #ccc}
+.hojas svg{display:block;width:100%;touch-action:manipulation;user-select:none}
+.raya{stroke:#555;stroke-width:1}.clave{fill:none;stroke:#111;stroke-width:2}.marca{fill:#ffd2ad;opacity:.6}
+.hojas .silaba,.hojas .nombre,.hojas .mas,.hojas .alt{text-anchor:middle;fill:#111;font-size:11px}.hojas .nombre{fill:#666;font-size:10px}.hojas .mas{font-size:24px;fill:#888}.hojas .alt{font-size:15px}
+.partitura .g{margin:8px 0}.partitura button{min-height:44px}.partitura .fig{padding:2px;font-size:13px;line-height:1.2}
+.pulso{display:grid;align-content:center;text-align:center}.pulso input{width:100%}
 .cabeza{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"a b" "t t";gap:8px}
 .cabeza>:nth-child(1){grid-area:a}.cabeza>:nth-child(2){grid-area:b}.cabeza h1{grid-area:t}
 /* Celular acostado: el piano llena la pantalla */
@@ -67,4 +74,5 @@ button.enlace{min-height:0;padding:2px 8px;font-size:13px}
  .barras{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
  .ritmo{grid-template-columns:repeat(4,1fr);gap:6px}.controles .ritmo button{min-height:32px;padding:0;font-size:14px}
  .marcar{margin:0;gap:6px}.marcar .main,.marcar button{min-height:64px}
+ .pantalla .estado+.piano{margin-top:0}.pantalla .notas .icono{width:14px;height:20px;margin:0 auto}
 }
