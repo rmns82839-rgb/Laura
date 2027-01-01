@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CLASICAS, leer } from './canciones.js'
+import { CLASICAS, HIMNARIO, leer } from './canciones.js'
 import Guia from './Guia.jsx'
 import Volver from './Volver.jsx'
 
@@ -40,8 +40,8 @@ export default function Canciones({ onBack }) {
         </div>
         <textarea rows="6" placeholder={form.tipo === 'acordes' ? '[Sol]Primera línea [Do]de la letra' : "[Sol]Pri[La]me[Si]ra"}
           value={form.texto} onChange={(e) => cambiar({ texto: e.target.value })} />
-        <p className="mu">Para ver la letra, pega cada línea y escribe la nota entre corchetes antes de la sílaba. Sin letra: Sol Do Re7.</p>
-        <p className="mu">Usa # o b, y "-" para alargar. En melodía, Do' es el Do agudo.</p>
+        <p className="mu">Puedes pegar el texto como en el libro, con los acordes encima de la letra. Sirve C D E o Do Re Mi.</p>
+        <p className="mu">Si un acorde queda corrido, ponlo entre corchetes: [G]Pala[D]bra. En melodía, Do' es el Do agudo.</p>
         {errores.length > 0 && <p className="box">No entiendo: {errores.join(', ')}</p>}
         <button className="main" disabled={!listo} onClick={() => {
           const c = { ...form, id: form.id || String(Date.now()) }
@@ -70,6 +70,16 @@ export default function Canciones({ onBack }) {
           <div key={c.id} className="g fila">
             <button onClick={() => setActual(c)}><b>{c.titulo}</b></button>
             <button onClick={() => setForm(c)}>Editar</button>
+          </div>
+        ))}
+      </div>
+      <h2>Acordes del himnario</h2>
+      <p className="mu">Toca «Copiar» para pegarle la letra. Queda solo en tu celular.</p>
+      <div className="g">
+        {HIMNARIO.map((c) => (
+          <div key={c.titulo} className="g fila">
+            <button onClick={() => setActual(c)}><b>{c.titulo}</b></button>
+            <button onClick={() => setForm({ ...c })}>Copiar</button>
           </div>
         ))}
       </div>
