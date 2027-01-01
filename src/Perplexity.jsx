@@ -19,7 +19,12 @@ Si no encuentras una partitura confiable de esa canción, dilo en vez de inventa
 
 const TONOS = ['Original', 'C', 'D', 'E', 'F', 'G', 'A', 'Bb', 'Eb']
 
-const pedirAcordes = (nombre, tono) => `Dame los acordes de la canción "${nombre}" en cifrado americano${tono === 'Original' ? '' : `, en tono de ${tono}`}.
+const PEDIR_ACORDES_FOTO = `Copia de la foto que adjunto los acordes, en cifrado americano, tal como están en la página.
+Entrega todo en un solo bloque de código y en el orden en que se canta, sin títulos ni explicaciones.
+Si en la foto hay letra, deja cada acorde encima de su sílaba.
+No busques en internet ni completes nada: usa solo lo que se ve en la foto.`
+
+const pedirAcordes = (nombre, autor, tono) => `Dame los acordes de la canción "${nombre}"${autor ? `, versión de ${autor},` : ''} en cifrado americano${tono === 'Original' ? '' : `, en tono de ${tono}`}.
 Entrega la canción completa en un solo bloque de código, en el orden en que se canta, sin títulos como "Coro" o "Estrofa" y sin explicaciones ni citas.
 Usa una sola versión y no mezcles otras canciones.
 Si adjunto una foto de mi himnario o pego la letra, escribe cada acorde encima de la letra que yo te di. Si no, entrega solo los acordes.
@@ -30,6 +35,7 @@ export default function Perplexity({ onLeido, cancion = '', clave = 'perplexity'
   const [respuesta, setRespuesta] = useRecordado(`${clave}-respuesta`, '')
   const [tono, setTono] = useRecordado(`${clave}-tono`, 'Original')
   const [aviso, setAviso] = useState('')
+  const [autor, setAutor] = useRecordado(`${clave}-autor`, '')
   const [que, setQue] = useRecordado(`${clave}-que`, onAcordes ? 'acordes' : 'melodia')
 
   const copiar = (texto, si) => {
@@ -62,16 +68,21 @@ export default function Perplexity({ onLeido, cancion = '', clave = 'perplexity'
       ) : null}
       {que === 'acordes' && (
         <>
-          <input placeholder="Nombre de la canción y autor" value={nombre} onChange={(e) => setNombre(e.target.value)} />
+          <a className="main boton" href="https://www.perplexity.ai/" target="_blank" rel="noreferrer"
+            onClick={() => copiar(PEDIR_ACORDES_FOTO, 'Petición copiada. En Perplexity adjunta la foto y pégala.')}>Con foto de mi himnario</a>
+          <p className="mu">Con la foto no tiene que adivinar cuál canción es.</p>
+          <p className="mu">Sin foto, dile de quién es:</p>
+          <input placeholder="Nombre de la canción" value={nombre} onChange={(e) => setNombre(e.target.value)} />
+          <input placeholder="Autor o cantante" value={autor} onChange={(e) => setAutor(e.target.value)} />
           <label className="campo">Tono
             <select value={tono} onChange={(e) => setTono(e.target.value)}>
               {TONOS.map((t) => <option key={t}>{t}</option>)}
             </select>
           </label>
           {nombre.trim()
-            ? <a className="boton entero" href={`https://www.perplexity.ai/search?q=${encodeURIComponent(pedirAcordes(nombre.trim(), tono))}`} target="_blank" rel="noreferrer"
-                onClick={() => copiar(pedirAcordes(nombre.trim(), tono), 'Petición copiada. Si no aparece sola en Perplexity, pégala.')}>Pedir acordes a Perplexity</a>
-            : <button className="main" disabled>Pedir acordes a Perplexity</button>}
+            ? <a className="boton entero" href={`https://www.perplexity.ai/search?q=${encodeURIComponent(pedirAcordes(nombre.trim(), autor.trim(), tono))}`} target="_blank" rel="noreferrer"
+                onClick={() => copiar(pedirAcordes(nombre.trim(), autor.trim(), tono), 'Petición copiada. Si no aparece sola en Perplexity, pégala.')}>Pedir por el nombre</a>
+            : <button className="main" disabled>Pedir por el nombre</button>}
         </>
       )}
       {que === 'melodia' && (<>
