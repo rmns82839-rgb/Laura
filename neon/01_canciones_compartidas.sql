@@ -1,5 +1,5 @@
 -- Canciones compartidas de Laura. Se ejecuta una sola vez en el SQL Editor de Neon.
--- ANTES de ejecutar, cambia los dos códigos de la sección 1 (mínimo 8 letras o números).
+-- Los códigos se crean solos; al final se muestran (pestaña del último resultado).
 
 create table if not exists public.claves (
   id int primary key default 1 check (id = 1),
@@ -14,10 +14,10 @@ create table if not exists public.canciones (
   actualizado timestamptz not null default now()
 );
 
--- 1. CAMBIA AQUÍ LOS DOS CÓDIGOS
+-- 1. Códigos al azar (si ya existen, se conservan)
 insert into public.claves (id, grupo, admin)
-values (1, 'CAMBIA-GRUPO', 'CAMBIA-ADMIN')
-on conflict (id) do update set grupo = excluded.grupo, admin = excluded.admin;
+values (1, 'grupo-' || substr(md5(random()::text), 1, 6), 'admin-' || substr(md5(random()::text), 1, 10))
+on conflict (id) do nothing;
 
 -- 2. Funciones: todas piden el código
 create or replace function public.rol(codigo text) returns text
@@ -63,3 +63,6 @@ end $$;
 select 'tablas creadas' as revision, count(*) = 2 as listo from information_schema.tables where table_schema = 'public' and table_name in ('claves', 'canciones')
 union all select 'funciones creadas', count(*) = 4 from pg_proc where pronamespace = 'public'::regnamespace and proname in ('rol', 'listar', 'compartir', 'borrar')
 union all select 'códigos guardados', count(*) = 1 from public.claves;
+
+-- 4. Tus códigos: guárdalos
+select grupo as codigo_del_grupo, admin as codigo_de_administrador from public.claves;
