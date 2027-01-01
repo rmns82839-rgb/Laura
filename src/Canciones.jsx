@@ -19,10 +19,10 @@ export default function Canciones({ onBack }) {
     localStorage.setItem(CLAVE, JSON.stringify(lista))
   }
 
-  if (actual) return (
-    <Guia titulo={actual.titulo} onBack={() => setActual(null)}
-      juegos={[{ nombre: actual.titulo, pasos: leer(actual.texto, actual.tipo).pasos }]} />
-  )
+  if (actual) {
+    const { pasos, lineas } = leer(actual.texto, actual.tipo)
+    return <Guia titulo={actual.titulo} lineas={lineas} onBack={() => setActual(null)} juegos={[{ nombre: actual.titulo, pasos }]} />
+  }
 
   if (form) {
     const { pasos, errores } = leer(form.texto, form.tipo)
@@ -38,9 +38,10 @@ export default function Canciones({ onBack }) {
             <button key={id} className={form.tipo === id ? 'on' : ''} onClick={() => cambiar({ tipo: id })}>{n}</button>
           ))}
         </div>
-        <textarea rows="6" placeholder={form.tipo === 'acordes' ? 'Sol Do Re7 Sol Mim' : "Sol La Si Do Re' -"}
+        <textarea rows="6" placeholder={form.tipo === 'acordes' ? '[Sol]Primera línea [Do]de la letra' : "[Sol]Pri[La]me[Si]ra"}
           value={form.texto} onChange={(e) => cambiar({ texto: e.target.value })} />
-        <p className="mu">Separa con espacios. Usa # o b, y "-" para alargar. En melodía, Do' es el Do agudo.</p>
+        <p className="mu">Para ver la letra, pega cada línea y escribe la nota entre corchetes antes de la sílaba. Sin letra: Sol Do Re7.</p>
+        <p className="mu">Usa # o b, y "-" para alargar. En melodía, Do' es el Do agudo.</p>
         {errores.length > 0 && <p className="box">No entiendo: {errores.join(', ')}</p>}
         <button className="main" disabled={!listo} onClick={() => {
           const c = { ...form, id: form.id || String(Date.now()) }
