@@ -11,6 +11,7 @@ export default defineConfig({
       workbox: {
         // el lector de partituras pesa mucho: se baja la primera vez que se usa y queda guardado
         globIgnores: ['vendor/**'],
+        navigateFallbackDenylist: [/^\/api\//],
         maximumFileSizeToCacheInBytes: 3000000,
         runtimeCaching: [{ urlPattern: /\/vendor\//, handler: 'CacheFirst', options: { cacheName: 'lector' } }],
       },

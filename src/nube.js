@@ -1,28 +1,36 @@
-// Canciones compartidas en Supabase. Sin las dos variables, la app funciona igual y no muestra esta parte.
-const URL = import.meta.env.VITE_SUPABASE_URL
-const LLAVE = import.meta.env.VITE_SUPABASE_ANON_KEY
+// Canciones compartidas en Neon, a través de /api/canciones. Sin la base de datos, la app no muestra esta parte.
+import { useEffect, useState } from 'react'
 
-export const hayNube = !!(URL && LLAVE)
+const RUTA = '/api/canciones'
 
 const leerTexto = (k) => { try { return localStorage.getItem(k) || '' } catch { return '' } }
 export const codigoGuardado = () => leerTexto('grupo-codigo')
 export const rolGuardado = () => leerTexto('grupo-rol')
 export const copiaGuardada = () => { try { return JSON.parse(leerTexto('grupo-canciones')) || [] } catch { return [] } }
 
-async function llamar(funcion, datos) {
+// recuerda la última respuesta para que la pantalla no espere a la red
+export function useHayNube() {
+  const [hay, setHay] = useState(() => leerTexto('grupo-hay') === 'si')
+  useEffect(() => {
+    fetch(RUTA).then((r) => r.json()).then(({ hay }) => {
+      localStorage.setItem('grupo-hay', hay ? 'si' : 'no')
+      setHay(!!hay)
+    }).catch(() => { /* sin internet: se queda lo recordado */ })
+  }, [])
+  return hay
+}
+
+async function llamar(accion, datos) {
   let r
   try {
-    r = await fetch(`${URL.replace(/\/$/, '')}/rest/v1/rpc/${funcion}`, {
-      method: 'POST', headers: { apikey: LLAVE, 'Content-Type': 'application/json' }, body: JSON.stringify(datos),
+    r = await fetch(RUTA, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion, ...datos }),
+      signal: AbortSignal.timeout(12000),
     })
   } catch { throw new Error('No hay conexión con la base de datos. Revisa el internet.') }
-  const texto = await r.text()
-  if (!r.ok) {
-    let mensaje
-    try { mensaje = JSON.parse(texto).message } catch { /* sin detalle */ }
-    throw new Error(mensaje || 'La base de datos no respondió. Puede estar pausada.')
-  }
-  return texto ? JSON.parse(texto) : null
+  const cuerpo = await r.json().catch(() => null)
+  if (!r.ok || !cuerpo) throw new Error(cuerpo?.error || 'La base de datos no respondió. Intenta de nuevo.')
+  return cuerpo.datos
 }
 
 export async function listar(codigo = codigoGuardado()) {
@@ -44,6 +52,6 @@ export function salir() {
 }
 
 export const compartir = ({ id, titulo, ...datos }) =>
-  llamar('compartir', { codigo: codigoGuardado(), p_id: id, p_titulo: titulo.trim(), p_datos: datos })
+  llamar('compartir', { codigo: codigoGuardado(), id, titulo: titulo.trim(), cancion: datos })
 
-export const borrar = (id) => llamar('borrar', { codigo: codigoGuardado(), p_id: id })
+export const borrar = (id) => llamar('borrar', { codigo: codigoGuardado(), id })

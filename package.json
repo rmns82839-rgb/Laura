@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
     "@techstark/opencv-js": "^5.0.0-release.1",
     "abcjs": "^6.7.3",
     "jspdf": "^4.2.1",

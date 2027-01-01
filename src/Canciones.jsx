@@ -22,6 +22,7 @@ export default function Canciones({ onBack }) {
   const [pentagrama, setPentagrama] = useRecordado('pentagrama', false)
   const [aviso, setAviso] = useState('')
   const [estadoNube, setEstadoNube] = useState('')
+  const hayNube = nube.useHayNube()
 
   const campoNombre = useRef(null)
   const guardar = (lista) => {
@@ -123,7 +124,7 @@ export default function Canciones({ onBack }) {
           </p>
         )}
         <button className="main" onClick={() => terminar(false)}>Guardar</button>
-        {nube.hayNube && nube.codigoGuardado() && <button className="main" onClick={() => terminar(true)}>Guardar y compartir con el grupo</button>}
+        {hayNube && nube.codigoGuardado() && <button className="main" onClick={() => terminar(true)}>Guardar y compartir con el grupo</button>}
         {estadoNube && <p className="box" aria-live="polite">{estadoNube}</p>}
         {form.id && (
           <button className="main" onClick={() => {
@@ -151,7 +152,7 @@ export default function Canciones({ onBack }) {
           </div>
         ))}
       </div>
-      {nube.hayNube && <Compartidas onAbrir={setActual} />}
+      {hayNube && <Compartidas onAbrir={setActual} />}
       <h2>Acordes del himnario</h2>
       <p className="mu">Toca «Completar» para pegarle letra y melodía. Queda solo en tu celular.</p>
       <div className="g">

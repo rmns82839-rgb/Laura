@@ -1,4 +1,4 @@
--- Canciones compartidas de Laura. Se ejecuta una sola vez en el SQL Editor de Supabase.
+-- Canciones compartidas de Laura. Se ejecuta una sola vez en el SQL Editor de Neon.
 -- ANTES de ejecutar, cambia los dos códigos de la sección 1 (mínimo 8 letras o números).
 
 create table if not exists public.claves (
@@ -19,11 +19,7 @@ insert into public.claves (id, grupo, admin)
 values (1, 'CAMBIA-GRUPO', 'CAMBIA-ADMIN')
 on conflict (id) do update set grupo = excluded.grupo, admin = excluded.admin;
 
--- 2. Nadie toca las tablas directamente: todo pasa por las funciones, que piden el código
-alter table public.claves enable row level security;
-alter table public.canciones enable row level security;
-revoke all on public.claves, public.canciones from anon, authenticated;
-
+-- 2. Funciones: todas piden el código
 create or replace function public.rol(codigo text) returns text
 language plpgsql security definer set search_path = public as $$
 declare r text;
@@ -62,9 +58,6 @@ begin
   if rol(codigo) <> 'admin' then raise exception 'Solo el administrador puede borrar.'; end if;
   delete from canciones where id = p_id;
 end $$;
-
-revoke execute on function public.rol(text), public.listar(text), public.compartir(text, text, text, jsonb), public.borrar(text, text) from public;
-grant execute on function public.rol(text), public.listar(text), public.compartir(text, text, text, jsonb), public.borrar(text, text) to anon, authenticated;
 
 -- 3. Comprobación: deben salir 3 filas en true
 select 'tablas creadas' as revision, count(*) = 2 as listo from information_schema.tables where table_schema = 'public' and table_name in ('claves', 'canciones')
