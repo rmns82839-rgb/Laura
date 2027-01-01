@@ -35,6 +35,7 @@ input[type=range]{width:100%;accent-color:var(--ac)}
 .letra p{font-size:1.35rem;font-weight:600;line-height:1.4;margin:4px 0}.letra small{display:block}
 .canta{background:var(--root);color:#fff;border-radius:6px}
 @media (orientation:portrait){.tocar .piano{height:230px}}
+.fuentes{margin-bottom:8px}.tocar .estado{display:block;text-align:center;font-size:14px;margin:0 0 6px;color:var(--mu)}
 .cabeza{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"a b" "t t";gap:8px}
 .cabeza>:nth-child(1){grid-area:a}.cabeza>:nth-child(2){grid-area:b}.cabeza h1{grid-area:t}
 /* Celular acostado: el piano llena la pantalla */
@@ -56,4 +57,7 @@ input[type=range]{width:100%;accent-color:var(--ac)}
  .controles{grid-template-columns:repeat(3,1fr) 2fr;margin:0;gap:6px}.controles button{min-height:38px;padding:2px}
  .controles label{grid-column:auto;grid-template-columns:auto 1fr;font-size:13px}
  .letra{min-height:0;margin:0;flex:none}.tocar .letra p{display:block}.letra p{font-size:1.05rem;margin:0;line-height:1.3}.letra small{display:none}
+ .fuentes{margin:0}.fuentes button{min-height:30px;padding:0}.tocar .estado{margin:0;line-height:1.2}
+ .juegos+.fuentes{margin:0}
+ .barras{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
 }

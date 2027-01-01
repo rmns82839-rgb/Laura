@@ -15,13 +15,13 @@ function ventana(notas) {
 }
 
 // lista: teclas numeradas. guia: teclas de la escala. activas: las que toca hundir ahora.
-export default function Piano({ lista = [], guia = [], activas = [], nombres, base = 0, onTecla }) {
+export default function Piano({ lista = [], guia = [], activas = [], externas = [], nombres, base = 0, onTecla }) {
   // cada dedo se sigue por separado para pintar todas las teclas hundidas
   const [dedos, setDedos] = useState({})
   const vertical = useVertical()
   const desde = vertical ? ventana(activas.length ? activas : lista.map((x) => x.p)) : 0
   const cuantas = vertical ? 8 : 14
-  const hundidas = new Set(Object.values(dedos))
+  const hundidas = new Set([...Object.values(dedos), ...externas])
   const marcas = new Map(lista.map((x, i) => [x.p, i + 1]))
   const suaves = new Set(guia.map((x) => x.p % 12))
   const ahora = new Set(activas)

@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { PitchDetector } from 'pitchy'
 import { audio } from './audio.js'
 
 const NOTAS = ['Do', 'Do♯', 'Re', 'Mi♭', 'Mi', 'Fa', 'Fa♯', 'Sol', 'La♭', 'La', 'Si♭', 'Si']
 
 // Devuelve { nota, pc, cents, hz } mientras el micrófono escucha
-export function usePitch() {
+export function usePitch(alLeer) {
+  const oyente = useRef(alLeer)
+  oyente.current = alLeer
   const [dato, setDato] = useState(null)
   const [error, setError] = useState('')
 
@@ -30,7 +32,8 @@ export function usePitch() {
         if (claridad > 0.93 && hz > 60 && hz < 2000) {
           const midi = 69 + 12 * Math.log2(hz / 440), n = Math.round(midi), pc = ((n % 12) + 12) % 12
           setDato({ hz, pc, nota: NOTAS[pc], cents: Math.round((midi - n) * 100), midi })
-        }
+          oyente.current?.(pc)
+        } else oyente.current?.(null)
         frame = requestAnimationFrame(loop)
       }
       loop()
