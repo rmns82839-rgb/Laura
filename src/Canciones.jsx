@@ -7,6 +7,7 @@ import { aNotas } from './partitura.js'
 import Pentagrama from './Pentagrama.jsx'
 import Volver from './Volver.jsx'
 import Compartidas from './Compartidas.jsx'
+import Perplexity from './Perplexity.jsx'
 import * as nube from './nube.js'
 
 const CLAVE = 'mis-canciones'
@@ -23,6 +24,7 @@ export default function Canciones({ onBack }) {
   const [aviso, setAviso] = useState('')
   const [estadoNube, setEstadoNube] = useState('')
   const hayNube = nube.useHayNube()
+  const [conPerplexity, setConPerplexity] = useRecordado('canciones-perplexity', false)
 
   const campoNombre = useRef(null)
   const guardar = (lista) => {
@@ -79,6 +81,18 @@ export default function Canciones({ onBack }) {
       })
       setAviso(`Partitura leída: ${a.cuantas} notas. Toca «Editar en pentagrama» para revisarla.`)
     }
+    const dePerplexity = (abc) => {
+      const a = leerAbc(abc)
+      cambiar({
+        titulo: form.titulo || a.titulo,
+        melodia: a.melodia,
+        texto: form.texto.trim() ? form.texto : a.acordes,
+        pulso: a.pulso ?? form.pulso,
+        compas: a.compas ?? form.compas,
+      })
+      setConPerplexity(false)
+      setAviso(`Melodía puesta: ${a.cuantas} notas. Revísala con «Editar en pentagrama» y luego guarda.`)
+    }
     const terminar = async (paraTodos) => {
       // si falta el nombre, se lleva hasta ese cuadro
       if (!form.titulo.trim()) { campoNombre.current.focus(); return campoNombre.current.scrollIntoView({ block: 'center' }) }
@@ -99,15 +113,21 @@ export default function Canciones({ onBack }) {
         setEstadoNube('')
       }
       setEstadoNube('')
+      setConPerplexity(false)
       setForm(null)
     }
     return (
       <>
-        <Volver onClick={() => { setForm(null); setBorrar(false); setEstadoNube('') }} />
+        <Volver onClick={() => { setForm(null); setBorrar(false); setEstadoNube(''); setConPerplexity(false) }} />
         <h1>{form.id ? 'Editar canción' : 'Nueva canción'}</h1>
         <input ref={campoNombre} placeholder="Nombre del himno o coro" value={form.titulo} onChange={(e) => cambiar({ titulo: e.target.value })} />
         <p className="mu">También puedes pegar una partitura en formato ABC.</p>
-        {aviso && <p className="box">{aviso}</p>}
+        <button className="main" onClick={() => setConPerplexity(!conPerplexity)}>{conPerplexity ? 'Cerrar Perplexity' : 'Completar con Perplexity'}</button>
+        {conPerplexity && (
+          <Perplexity clave="perplexity-form" usar="Poner en la canción" onLeido={dePerplexity}
+            cancion={form.titulo.replace(/^\d+\.\s*/, '')} />
+        )}
+        {aviso && <p className="box" aria-live="polite">{aviso}</p>}
         <h2>1. Letra y acordes</h2>
         <textarea rows="7" placeholder="[Sol]Primera línea [Do]de la letra" value={form.texto}
           onChange={(e) => escribir('texto', e.target.value)} />

@@ -16,9 +16,9 @@ const pedirCancion = (nombre) => `Dame en notación ABC la canción "${nombre}".
 ${FORMATO}
 Si no encuentras una partitura confiable de esa canción, dilo en vez de inventar las notas.`
 
-export default function Perplexity({ onLeido }) {
-  const [nombre, setNombre] = useRecordado('perplexity-cancion', '')
-  const [respuesta, setRespuesta] = useRecordado('perplexity-respuesta', '')
+export default function Perplexity({ onLeido, cancion = '', clave = 'perplexity', usar = 'Ver en el pentagrama' }) {
+  const [nombre, setNombre] = useRecordado(`${clave}-cancion`, cancion)
+  const [respuesta, setRespuesta] = useRecordado(`${clave}-respuesta`, '')
   const [aviso, setAviso] = useState('')
 
   const copiar = (texto, si) => {
@@ -45,7 +45,7 @@ export default function Perplexity({ onLeido }) {
         : <button className="main" disabled>Pedir canción a Perplexity</button>}
       <h2>Pega aquí la respuesta</h2>
       <textarea className="abc" rows="6" spellCheck="false" placeholder="X:1 …" value={respuesta} onChange={(e) => setRespuesta(e.target.value)} />
-      <button className="main" disabled={!respuesta.trim()} onClick={ver}>Ver en el pentagrama</button>
+      <button className="main" disabled={!respuesta.trim()} onClick={ver}>{usar}</button>
       {aviso && <p className="box" aria-live="polite">{aviso}</p>}
       <p className="mu">Perplexity puede inventar o cambiar notas, sobre todo si pides la canción por su nombre. Compara siempre con la partitura.</p>
     </>
