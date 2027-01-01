@@ -101,7 +101,7 @@ export default function Guia({ titulo, juegos, onBack, onEditar, pulsoInicial = 
   const soloNotas = pasos.every((p) => p.k.length <= 1)
   const elegir = (f) => { setAuto(false); setFuente(f || null) }
   // en pantalla se pintan en las dos octavas visibles
-  const externas = cable.sostenidas.map((x) => (((x - 60) % 24) + 24) % 24)
+  const externas = cable.sostenidas.map((x) => fuente ? x - 60 : (((x - 60) % 24) + 24) % 24)
 
   const inicio = Math.floor(i / 8) * 8
   const visibles = Array.from({ length: 8 }, (_, n) => pasos[inicio + n])
@@ -172,7 +172,7 @@ export default function Guia({ titulo, juegos, onBack, onEditar, pulsoInicial = 
       <p className="estado avance">
         {grabando ? `Mantén el botón lo que dura cada nota. Nota ${i + 1} de ${pasos.length}.` : `Paso ${i + 1} de ${pasos.length}${paso.fig ? ` · ${nombreFigura(paso)}` : ''}`}
       </p>
-      <Piano nombres activas={paso.k} externas={externas} onTecla={alTocar} />
+      <Piano nombres activas={paso.k} externas={externas} conectada={!!fuente} interruptor={!fuente && 'encendido'} onTecla={alTocar} />
       {grabando ? (
         <div className="marcar">
           <button className="main" onPointerDown={bajar} onPointerUp={subir} onPointerCancel={subir} onContextMenu={(e) => e.preventDefault()}>

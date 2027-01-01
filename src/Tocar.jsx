@@ -8,7 +8,7 @@ export default function Tocar({ onBack, guia = [], titulo = 'Tocar el piano' }) 
   return (
     <div className="pantalla tocar">
       <Volver onClick={onBack} titulo={titulo} />
-      <Piano nombres guia={guia} base={octava * 12} />
+      <Piano nombres guia={guia} base={octava * 12} interruptor />
       {guia.length > 0 && (
         <div className="notas" style={{ gridTemplateColumns: `repeat(${guia.length}, minmax(0, 1fr))` }}>
           {guia.map((x, i) => <div key={i} className="box c"><b>{x.n}</b></div>)}

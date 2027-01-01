@@ -1,5 +1,5 @@
 import { useRecordado } from './useRecordado.js'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { S, name, notes, roots } from './teoria.js'
 import { play, sostener } from './audio.js'
 import { dura } from './figuras.js'
@@ -121,6 +121,11 @@ function Practica({ titulo, notas, lineas = [], hoja, compas, espera, clave, cic
 
   const linea = notas.slice(0, i + 1).reduce((n, p) => p.linea ?? n, 0)
 
+  // en la organeta real vale la nota en cualquier octava
+  const cableRef = useRef()
+  cableRef.current = (nota) => { if (!fin && (nota - meta.k) % 12 === 0) seguir() }
+  const porCable = useCallback((nota) => cableRef.current(nota), [])
+
   return (
     <div className={hoja ? 'canta-cancion' : ''}>
       <Volver onClick={onBack} />
@@ -138,7 +143,7 @@ function Practica({ titulo, notas, lineas = [], hoja, compas, espera, clave, cic
       )}
       {hoja && <Hoja notas={hoja} sel={i} compas={compas} guia onElegir={(n) => { if (notas[n]?.k !== undefined) { setFin(false); setI(n) } }} />}
       {error && <p className="box">{error}</p>}
-      {avance === 'piano' && <Piano nombres activas={[meta.k]} externas={lejos === null ? [] : [meta.k + Math.round(lejos)]} onTecla={tocar} />}
+      {avance === 'piano' && <Piano nombres activas={[meta.k]} externas={lejos === null ? [] : [meta.k + Math.round(lejos)]} onTecla={tocar} onOrganeta={porCable} interruptor />}
       {avance !== 'afinando' && (
         <div className="box c">
           <small>Nota {numero} de {total}</small>

@@ -149,3 +149,11 @@ textarea.abc{font-family:monospace;font-size:13px}
 .canta-cancion .piano{height:150px}
 label.pulso{display:block;margin-top:8px}
 .oida{color:var(--mu);font-size:14px;white-space:nowrap}.oida.si{color:#2f8f62}
+/* Organeta conectada: 61 teclas a lo ancho */
+.piano.completo{gap:1px;padding:4px 1px 2px;margin-left:-8px;margin-right:-8px}
+.piano.completo .w{border-radius:0 0 2px 2px;padding-bottom:3px;box-shadow:none}
+.piano.completo .w small{font-size:6px;border:0;padding:0;white-space:nowrap;line-height:1.1}
+.piano.completo .b{top:4px;border-radius:0 0 2px 2px;padding-bottom:1px}
+.piano.completo .dot{width:8px;height:8px;font-size:6px}.piano.completo .guia{width:4px;height:4px}
+@media (orientation:landscape){.piano.completo .w small{font-size:9px}.piano.completo .dot{width:14px;height:14px;font-size:9px}}
+.giro{text-align:center;font-size:12px;margin:2px 0}

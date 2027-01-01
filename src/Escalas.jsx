@@ -76,7 +76,7 @@ export default function Escalas({ onBack }) {
       <div className={`detalle ${lista.length ? '' : 'sin-acordes'}`}>
         <div className="fijo">
           <p className="mu">{c ? `Acorde ${c.nombre}: toca las 3 teclas a la vez.` : 'Sigue los números. La naranja es la principal.'}</p>
-          <Piano lista={visibles} guia={c ? n : []} />
+          <Piano lista={visibles} guia={c ? n : []} interruptor />
           <div className="notas" style={{ gridTemplateColumns: `repeat(${n.length}, minmax(0, 1fr))` }}>
             {n.map((x, i) => <div key={i} className={`box c ${enAcorde.has(x.n) ? 'sel' : ''}`}><b>{x.n}</b></div>)}
           </div>
