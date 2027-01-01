@@ -1,9 +1,9 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import { useRecordado } from './useRecordado.js'
 import Volver from './Volver.jsx'
-import { acordesDelAudio, acordesSugeridos, escribirMelodia } from './sacar/analisis.js'
+import { acordesConTiempo, acordesDelAudio, acordesSugeridos, escribirMelodia, notasDeAcorde } from './sacar/analisis.js'
 import { leer } from './canciones.js'
-import { sostener } from './audio.js'
+import { audio as motor, piano } from './audio.js'
 import { Navegacion } from './navegacion.js'
 import * as nube from './nube.js'
 import { embed } from './video.js'
@@ -40,6 +40,7 @@ export default function Sacar({ onBack, video }) {
   const [grabando, setGrabando] = useState(0)
   const grabadora = useRef(null)
   const trabajo = useRef(null)
+  const [oir, setOir] = useState('todo')
   const sonando = useRef([])
 
   const callar = () => { sonando.current.forEach((f) => f()); sonando.current = [] }
@@ -82,8 +83,8 @@ export default function Sacar({ onBack, video }) {
   // con el pulso se escriben de nuevo las figuras y los acordes
   function armar(base, pulso) {
     const { texto, pasos } = escribirMelodia(base.notas, pulso)
-    const acordes = base.oido ? acordesDelAudio(base.oido, pulso) : acordesSugeridos(pasos)
-    return { ...base, pulso, melodia: texto, acordes }
+    const acordes = base.oido ? (base.oido.bajo ? acordesDelAudio(base.oido) : base.acordes) : acordesSugeridos(pasos)
+    return { ...base, pulso, melodia: texto, acordes, original: { melodia: texto, acordes } }
   }
 
   const grabar = async () => {
@@ -105,16 +106,47 @@ export default function Sacar({ onBack, video }) {
     grabadora.current?.state === 'recording' && grabadora.current.stop()
   }
 
+  // melodía y acordes a la vez. Si no se ha editado el texto, cada nota suena
+  // en el mismo momento que en el audio; si se editó, se sigue el pulso
   const escuchar = () => {
     if (sonando.current.length) return callar()
-    let t = 0
-    sonando.current = leer(res.melodia, 'notas').pasos.map((p) => {
-      const d = p.d * 60 / res.pulso, cuando = setTimeout(() => p.k.forEach((k) => sostener(k, d * 0.95)), t * 1000)
-      t += d
-      return () => clearTimeout(cuando)
-    })
-    const fin = setTimeout(() => { sonando.current = [] }, t * 1000)
-    sonando.current.push(() => clearTimeout(fin))
+    const t0 = motor().currentTime + 0.1, beat = 60 / res.pulso, melodiaT = [], acordesT = []
+    if (res.melodia === res.original?.melodia) {
+      const medio = res.notas.map((n) => n.midi).sort((a, b) => a - b)[res.notas.length >> 1]
+      const octavas = Math.round((66 - medio) / 12) * 12
+      res.notas.forEach((n) => melodiaT.push({ k: [n.midi + octavas - 60], ini: n.ini, d: n.fin - n.ini }))
+    } else {
+      let t = 0
+      leer(res.melodia, 'notas').pasos.forEach((p) => { melodiaT.push({ k: p.k, ini: t, d: p.d * beat }); t += p.d * beat })
+    }
+    if (res.oido?.bajo && res.acordes === res.original?.acordes) {
+      acordesConTiempo(res.oido).forEach((a) => acordesT.push({ k: notasDeAcorde(a.nombre), ini: a.ini, d: a.fin - a.ini }))
+    } else {
+      res.acordes.split(/[\s|-]+/).filter(Boolean).forEach((a, i) => acordesT.push({ k: notasDeAcorde(a), ini: i * beat * 2, d: beat * 2 }))
+    }
+    const todo = [
+      ...(oir !== 'acordes' ? melodiaT.map((n) => ({ ...n, f: 1 })) : []),
+      // un acorde largo se vuelve a pulsar cada dos tiempos
+      ...(oir !== 'melodia' ? acordesT.flatMap((a) => {
+        const veces = Math.max(1, Math.round(a.d / (beat * 2))), d = a.d / veces
+        return Array.from({ length: veces }, (_, i) => ({ k: a.k, ini: a.ini + i * d, d, f: 0.45 }))
+      }) : []),
+    ].sort((a, b) => a.ini - b.ini)
+    if (!todo.length) return
+    // se programa de a pocos segundos para no crear miles de osciladores de golpe
+    let i = 0, fin = 0
+    const vivas = []
+    const cargar = () => {
+      for (; i < todo.length && t0 + todo[i].ini - todo[0].ini < motor().currentTime + 3; i++) {
+        const n = todo[i], cuando = t0 + n.ini - todo[0].ini
+        n.k.forEach((k) => vivas.push(piano(k, cuando, n.d, n.f)))
+        fin = Math.max(fin, cuando + n.d)
+      }
+      if (i >= todo.length && motor().currentTime > fin) callar()
+    }
+    const reloj = setInterval(cargar, 500)
+    sonando.current = [() => clearInterval(reloj), () => vivas.forEach((f) => f())]
+    cargar()
   }
 
   const guardar = async (paraTodos) => {
@@ -204,7 +236,12 @@ export default function Sacar({ onBack, video }) {
         <textarea rows="6" value={res.melodia} onChange={(e) => { callar(); setRes({ ...res, melodia: e.target.value }) }} />
         <p className="mu">Revísala de oído: puede traer errores. Cambiar el pulso la vuelve a escribir.</p>
         {malas.length > 0 && <p className="box">No entiendo: {malas.join(', ')}</p>}
-        <button className="main" onClick={escuchar}>▶ Escuchar o detener</button>
+        <div className="segmentos">
+          {[['todo', 'Todo'], ['melodia', 'Melodía'], ['acordes', 'Acordes']].map(([id, n]) => (
+            <button key={id} className={oir === id ? 'on' : ''} aria-pressed={oir === id} onClick={() => { callar(); setOir(id) }}>{n}</button>
+          ))}
+        </div>
+        <button className="main" onClick={escuchar}>▶ Escuchar en piano o detener</button>
         <button className="main" disabled={malas.length > 0} onClick={() => guardar(false)}>Guardar</button>
         {nube.codigoGuardado() && <button className="main" disabled={malas.length > 0} onClick={() => guardar(true)}>Guardar y compartir con el grupo</button>}
       </>}

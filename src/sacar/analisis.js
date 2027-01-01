@@ -75,25 +75,104 @@ function fft(re, im) {
   }
 }
 
-// energía de cada una de las 12 notas a lo largo del tiempo, y dónde empiezan los golpes
+// energía de las 12 notas a lo largo del tiempo, separando el bajo del resto
 export function croma(x, sr, avance = () => {}) {
-  const N = 8192, H = 4096, cuadros = []
+  const N = 8192, H = 2048
+  const desde = Math.ceil(40 * N / sr), hasta = Math.floor(1760 * N / sr)
+  const espectro = []
   for (let i = 0; i + N <= x.length; i += H) {
     const re = new Float64Array(N), im = new Float64Array(N)
     for (let k = 0; k < N; k++) re[k] = x[i + k] * (0.5 - 0.5 * Math.cos(2 * Math.PI * k / N))
     fft(re, im)
-    const c = new Array(12).fill(0)
-    for (let b = Math.ceil(55 * N / sr); b < 2000 * N / sr; b++) {
-      const m = Math.hypot(re[b], im[b])
-      // solo los picos del espectro cuentan como nota
-      if (m <= Math.hypot(re[b - 1], im[b - 1]) || m < Math.hypot(re[b + 1], im[b + 1])) continue
-      const midi = 69 + 12 * Math.log2((b * sr / N) / 440)
-      c[mod(Math.round(midi))] += Math.sqrt(m) * (midi < 52 ? 1.5 : 1)
-    }
-    cuadros.push(c.map((v) => Math.round(v * 10) / 10))
-    if (cuadros.length % 100 === 0) avance(i / x.length)
+    const m = new Float32Array(hasta + 9)
+    for (let b = 0; b < m.length; b++) m[b] = Math.hypot(re[b], im[b])
+    espectro.push(m)
+    if (espectro.length % 100 === 0) avance(i / x.length / 2)
   }
-  return { cuadros, paso: H / sr }
+  const mediana = (v) => v.sort()[v.length >> 1]
+  const porTiempo = new Float32Array(17), porTono = new Float32Array(17)
+  const cuadros = [], bajo = []
+  espectro.forEach((m, j) => {
+    const c = new Array(12).fill(0), g = new Array(12).fill(0)
+    for (let b = desde; b <= hasta; b++) {
+      // lo que se sostiene es nota; lo que dura un instante es percusión
+      for (let k = -8; k <= 8; k++) {
+        porTiempo[k + 8] = espectro[Math.min(espectro.length - 1, Math.max(0, j + k))][b]
+        porTono[k + 8] = m[Math.max(0, b + k)]
+      }
+      const h = mediana(porTiempo) ** 2, p = mediana(porTono) ** 2
+      const midi = 69 + 12 * Math.log2((b * sr / N) / 440), n = Math.round(midi)
+      const v = Math.sqrt(m[b] * h / (h + p + 1e-9)) * Math.cos(Math.PI * (midi - n)) ** 2
+      const hz = b * sr / N
+      if (hz >= 110) c[mod(n)] += v
+      if (hz < 220) g[mod(n)] += v
+    }
+    cuadros.push(c); bajo.push(g)
+    if (j % 100 === 0) avance(0.5 + j / espectro.length / 2)
+  })
+  return { cuadros, bajo, paso: H / sr }
+}
+
+// melodía cuando hay banda: la línea cantada es la que más resuena (con sus
+// armónicos) en el registro de la voz, y no salta de un lado a otro sin motivo
+export function melodiaBanda(x, sr, avance = () => {}) {
+  const N = 4096, H = 1024, BAJO = 55, ALTO = 81, n = ALTO - BAJO + 1
+  const cuadros = []
+  for (let i = 0; i + N <= x.length; i += H) {
+    const re = new Float64Array(N), im = new Float64Array(N)
+    for (let k = 0; k < N; k++) re[k] = x[i + k] * (0.5 - 0.5 * Math.cos(2 * Math.PI * k / N))
+    fft(re, im)
+    const m = new Float32Array(N / 2)
+    for (let b = 1; b < N / 2; b++) m[b] = Math.sqrt(Math.hypot(re[b], im[b]))
+    const en = (hz) => {
+      const b = hz * N / sr, a = Math.floor(b)
+      return a + 1 < m.length ? m[a] + (m[a + 1] - m[a]) * (b - a) : 0
+    }
+    const s = new Float32Array(n)
+    for (let j = 0; j < n; j++) {
+      const f = 440 * 2 ** ((BAJO + j - 69) / 12)
+      for (let h = 1, peso = 1; h <= 6; h++, peso *= 0.75) s[j] += peso * (en(f * h) - 0.5 * en(f * (h - 0.5)))
+    }
+    cuadros.push(s)
+    if (cuadros.length % 500 === 0) avance(i / x.length)
+  }
+  if (!cuadros.length) return []
+  const total = new Array(12).fill(0)
+  cuadros.forEach((s) => s.forEach((v, j) => { total[mod(BAJO + j)] += Math.max(0, v) }))
+  const { r, menor } = tonalidad(total)
+  const escala = (menor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11]).map((g) => (r + g) % 12)
+  const topes = cuadros.map((s) => Math.max(...s, 0))
+  const medio = [...topes].sort((a, b) => a - b)[topes.length >> 1] || 1
+  let puntos = null
+  const antes = cuadros.map((s, t) => {
+    const e = Array.from(s, (v, j) => v / (topes[t] || 1) * Math.min(1, topes[t] / medio) + (escala.includes(mod(BAJO + j)) ? 0.06 : 0))
+    if (!puntos) { puntos = e; return null }
+    const de = new Int8Array(n), nuevo = new Array(n)
+    for (let j = 0; j < n; j++) {
+      let mejor = -Infinity
+      for (let i = 0; i < n; i++) {
+        const v = puntos[i] - (i === j ? 0 : 0.5 + Math.abs(i - j) * 0.06)
+        if (v > mejor) { mejor = v; de[j] = i }
+      }
+      nuevo[j] = mejor + e[j]
+    }
+    puntos = nuevo
+    return de
+  })
+  let j = puntos.indexOf(Math.max(...puntos))
+  const camino = []
+  for (let t = cuadros.length - 1; t >= 0; t--) {
+    camino[t] = topes[t] > medio * 0.55 ? BAJO + j : null
+    if (t) j = antes[t][j]
+  }
+  const paso = H / sr, notas = []
+  let desde = 0
+  for (let t = 1; t <= camino.length; t++) {
+    if (t < camino.length && camino[t] === camino[desde]) continue
+    if (camino[desde] !== null && (t - desde) * paso >= 0.18) notas.push({ ini: desde * paso, fin: t * paso, midi: camino[desde] })
+    desde = t
+  }
+  return notas
 }
 
 // pulso aproximado a partir de cada cuánto empiezan las notas
@@ -185,22 +264,56 @@ function conTono({ r, menor }) {
   return TODOS.map((a) => ({ ...a, peso: propios.includes(nombreAcorde(a.r, a.menor)) ? 0.07 : 0 }))
 }
 
-// acordes oídos en el audio, uno cada dos tiempos
-export function acordesDelAudio({ cuadros, paso }, pulso) {
-  const tramo = (60 / pulso) * 2, total = cuadros.length * paso, salida = []
+// acordes oídos en el audio: se mira cada medio segundo y solo se cambia
+// de acorde cuando la diferencia compensa (evita que salte a cada rato)
+const CAMBIO = 0.4
+export function acordesConTiempo({ cuadros, bajo, paso }) {
+  const porTramo = Math.max(1, Math.round(0.5 / paso))
   const sumar = (v) => v.reduce((s, c) => s.map((x, i) => x + c[i]), new Array(12).fill(0))
+  const unidad = (v) => { const n = Math.hypot(...v) || 1; return v.map((x) => x / n) }
+  const total = (v) => v.reduce((a, b) => a + b, 0)
   const candidatos = conTono(tonalidad(sumar(cuadros)))
-  const fuerte = Math.max(...cuadros.map((c) => c.reduce((a, b) => a + b, 0)), 1)
-  for (let t = 0; t < total; t += tramo) {
-    const parte = cuadros.slice(Math.floor(t / paso), Math.max(Math.floor(t / paso) + 1, Math.floor((t + tramo) / paso)))
-    if (!parte.length) continue
-    const suma = sumar(parte)
-    if (suma.reduce((a, b) => a + b, 0) / parte.length < fuerte * 0.08) continue
-    salida.push(elegir(suma, candidatos))
+  const tramos = []
+  for (let i = 0; i < cuadros.length; i += porTramo) {
+    const c = sumar(cuadros.slice(i, i + porTramo))
+    tramos.push({ c, g: sumar(bajo.slice(i, i + porTramo)), fuerza: total(c), ini: i * paso })
   }
-  // un acorde suelto entre dos iguales casi siempre es un error
-  const liso = salida.map((x, i) => (i && salida[i - 1] === salida[i + 1] ? salida[i - 1] : x))
-  return enLineas(sinRepetir(liso))
+  const fuerte = Math.max(...tramos.map((t) => t.fuerza), 1)
+  const oidos = tramos.filter((t) => t.fuerza > fuerte * 0.08)
+  if (!oidos.length) return []
+  let puntos = null
+  const antes = oidos.map((tramo) => {
+    const c = unidad(tramo.c), g = unidad(tramo.g)
+    const e = candidatos.map((a) => (c[a.pcs[0]] + c[a.pcs[1]] + c[a.pcs[2]] * 0.8) / 1.62 + g[a.pcs[0]] * 0.6 + g[a.pcs[2]] * 0.2 + a.peso)
+    if (!puntos) { puntos = e; return null }
+    let tope = 0
+    puntos.forEach((v, i) => { if (v > puntos[tope]) tope = i })
+    const de = puntos.map((v, i) => (v >= puntos[tope] - CAMBIO ? i : tope))
+    puntos = e.map((v, i) => v + puntos[de[i]] - (de[i] === i ? 0 : CAMBIO))
+    return de
+  })
+  let i = puntos.indexOf(Math.max(...puntos))
+  const camino = []
+  for (let t = antes.length - 1; t >= 0; t--) {
+    camino.push(nombreAcorde(candidatos[i].r, candidatos[i].menor))
+    if (t) i = antes[t][i]
+  }
+  const salida = []
+  camino.reverse().forEach((nombre, t) => {
+    const ini = oidos[t].ini, fin = ini + porTramo * paso
+    const u = salida[salida.length - 1]
+    if (u?.nombre === nombre) u.fin = fin
+    else salida.push({ nombre, ini, fin })
+  })
+  return salida
+}
+
+export const acordesDelAudio = (oido) => enLineas(acordesConTiempo(oido).map((a) => a.nombre))
+
+// notas de un acorde escrito ("Fa#m") para tocarlo en el piano
+export function notasDeAcorde(nombre) {
+  const a = TODOS.find((x) => nombreAcorde(x.r, x.menor) === nombre)
+  return a ? [a.r - 12, a.r + (a.menor ? 3 : 4) - 12, a.r + 7 - 12] : []
 }
 
 // con una sola voz no hay acordes que oír: se proponen según las notas de cada compás

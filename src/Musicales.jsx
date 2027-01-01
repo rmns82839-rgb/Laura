@@ -40,7 +40,8 @@ export default function Musicales({ onBack }) {
       setListas((l) => {
         const antes = l[cual].videos
         const ya = new Set(antes.map((v) => v.id))
-        const nuevos = d.videos.filter((v) => !ya.has(v.id))
+        // la lista de YouTube puede traer el mismo video dos veces
+        const nuevos = d.videos.filter((v) => !ya.has(v.id) && ya.add(v.id))
         if (antes.length) irA.current = nuevos[0]?.id
         return { ...l, [cual]: { videos: [...antes, ...nuevos], siguiente: d.siguiente } }
       })

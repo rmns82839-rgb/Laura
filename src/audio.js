@@ -58,6 +58,31 @@ export function sostener(p, segundos = 8, cuando) {
   }
 }
 
+// Piano para escuchar lo que se sacó: golpe seco, se apaga solo y los
+// armónicos agudos mueren antes, como en las cuerdas. Programable en el tiempo.
+export function piano(p, cuando, segundos, fuerza = 1) {
+  const c = audio()
+  const hz = 261.63 * 2 ** (p / 12), fin = cuando + Math.max(0.15, segundos)
+  const g = c.createGain()
+  g.gain.setValueAtTime(fuerza, cuando)
+  g.gain.setTargetAtTime(0, fin, 0.08)
+  g.connect(c.destination)
+  const osciladores = [1, 0.5, 0.28, 0.16, 0.09, 0.05].map((vol, i) => {
+    const n = i + 1, o = c.createOscillator(), a = c.createGain()
+    o.frequency.value = hz * n * Math.sqrt(1 + 0.0004 * n * n)
+    a.gain.setValueAtTime(0, cuando)
+    a.gain.linearRampToValueAtTime(vol * 0.16, cuando + 0.004)
+    a.gain.setTargetAtTime(0, cuando + 0.004, 1.3 / n ** 0.9)
+    o.connect(a).connect(g); o.start(cuando); o.stop(fin + 0.5)
+    return o
+  })
+  return () => {
+    g.gain.cancelScheduledValues(c.currentTime)
+    g.gain.setTargetAtTime(0, c.currentTime, 0.04)
+    osciladores.forEach((o) => o.stop(c.currentTime + 0.3))
+  }
+}
+
 export function golpe(cuando, fuerte) {
   const c = audio(), o = c.createOscillator(), g = c.createGain()
   o.frequency.value = fuerte ? 1600 : 1000
