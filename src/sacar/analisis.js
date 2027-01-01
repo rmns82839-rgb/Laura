@@ -155,18 +155,52 @@ function elegir(c, candidatos) {
 const sinRepetir = (v) => v.filter((x, i) => x && x !== v[i - 1])
 const enLineas = (v) => v.reduce((t, x, i) => t + (i ? (i % 4 ? ' ' : '\n') : '') + x, '')
 
+// tonalidad más probable según cuánto suena cada nota
+const MAYOR = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88]
+const MENOR = [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17]
+export function tonalidad(total) {
+  const media = total.reduce((a, b) => a + b, 0) / 12
+  let mejor = { r: 0, menor: false }, puntos = -Infinity
+  for (let r = 0; r < 12; r++) {
+    for (const [perfil, menor] of [[MAYOR, false], [MENOR, true]]) {
+      const m = perfil.reduce((a, b) => a + b, 0) / 12
+      let arriba = 0, x = 0, y = 0
+      perfil.forEach((v, g) => {
+        const d = total[(r + g) % 12] - media
+        arriba += d * (v - m); x += d * d; y += (v - m) ** 2
+      })
+      const p = arriba / Math.sqrt(x * y || 1)
+      if (p > puntos) { puntos = p; mejor = { r, menor } }
+    }
+  }
+  return mejor
+}
+
+// los acordes propios del tono tienen ventaja
+function conTono({ r, menor }) {
+  const mayor = menor ? (r + 3) % 12 : r
+  const propios = [[0, false], [5, false], [7, false], [2, true], [4, true], [9, true]]
+    .map(([g, m]) => nombreAcorde((mayor + g) % 12, m))
+  if (menor) propios.push(nombreAcorde((r + 7) % 12, false))
+  return TODOS.map((a) => ({ ...a, peso: propios.includes(nombreAcorde(a.r, a.menor)) ? 0.07 : 0 }))
+}
+
 // acordes oídos en el audio, uno cada dos tiempos
 export function acordesDelAudio({ cuadros, paso }, pulso) {
   const tramo = (60 / pulso) * 2, total = cuadros.length * paso, salida = []
+  const sumar = (v) => v.reduce((s, c) => s.map((x, i) => x + c[i]), new Array(12).fill(0))
+  const candidatos = conTono(tonalidad(sumar(cuadros)))
   const fuerte = Math.max(...cuadros.map((c) => c.reduce((a, b) => a + b, 0)), 1)
   for (let t = 0; t < total; t += tramo) {
     const parte = cuadros.slice(Math.floor(t / paso), Math.max(Math.floor(t / paso) + 1, Math.floor((t + tramo) / paso)))
     if (!parte.length) continue
-    const suma = parte.reduce((s, c) => s.map((v, i) => v + c[i]), new Array(12).fill(0))
+    const suma = sumar(parte)
     if (suma.reduce((a, b) => a + b, 0) / parte.length < fuerte * 0.08) continue
-    salida.push(elegir(suma, TODOS))
+    salida.push(elegir(suma, candidatos))
   }
-  return enLineas(sinRepetir(salida))
+  // un acorde suelto entre dos iguales casi siempre es un error
+  const liso = salida.map((x, i) => (i && salida[i - 1] === salida[i + 1] ? salida[i - 1] : x))
+  return enLineas(sinRepetir(liso))
 }
 
 // con una sola voz no hay acordes que oír: se proponen según las notas de cada compás

@@ -34,7 +34,6 @@ export default function Sacar({ onBack, video }) {
   const { ir } = useContext(Navegacion)
   const [elegido, setTipo] = useRecordado('sacar-tipo', 'solo')
   const tipo = video ? 'banda' : elegido
-  const [sonar, setSonar] = useState(false)
   const [res, setRes] = useRecordado(video ? `sacar:${video.id}` : 'sacar-resultado', null)
   const [avance, setAvance] = useState(null)
   const [error, setError] = useState('')
@@ -96,13 +95,13 @@ export default function Sacar({ onBack, video }) {
       g.onstop = () => { stream.getTracks().forEach((t) => t.stop()); analizar(new Blob(partes, { type: g.mimeType }), video?.titulo ?? '') }
       g.start()
       grabadora.current = g
-      setRes(null); setGrabando(1); setSonar(true)
+      setRes(null); setGrabando(1)
     } catch {
       setError('No pude usar el micrófono. Dale permiso en el navegador.')
     }
   }
   function parar() {
-    setGrabando(0); setSonar(false)
+    setGrabando(0)
     grabadora.current?.state === 'recording' && grabadora.current.stop()
   }
 
@@ -148,13 +147,18 @@ export default function Sacar({ onBack, video }) {
       <h1>{video ? 'Sacar los acordes' : 'Sacar de un audio'}</h1>
       {video && !res && avance === null && <>
         <div className="reproductor">
-          <iframe key={String(sonar)} src={embed(video.id, sonar)} title={video.titulo} allow="autoplay; encrypted-media" />
+          <iframe src={embed(video.id)} title={video.titulo} allow="autoplay; encrypted-media" />
         </div>
         <p className="titulo-video">{video.titulo}</p>
         <button className="main" onClick={grabando ? parar : grabar}>
-          {grabando ? `■ Terminar (${Math.floor((grabando - 1) / 60)}:${String((grabando - 1) % 60).padStart(2, '0')})` : '● Reproducir y escuchar'}
+          {grabando ? `■ Terminar (${Math.floor((grabando - 1) / 60)}:${String((grabando - 1) % 60).padStart(2, '0')})` : '● Escuchar desde aquí'}
         </button>
-        <p className="mu">Sin audífonos y con volumen alto, para que el micrófono oiga la canción. Si no arranca sola, dale play al video. Toca «Terminar» cuando acabe el coro.</p>
+        <div className="box">
+          <p><b>1.</b> Dale play al video.</p>
+          <p><b>2.</b> Cuando pase la intro del canal y empiece el canto, toca «Escuchar desde aquí».</p>
+          <p><b>3.</b> Toca «Terminar» al acabar el coro.</p>
+          <p className="mu">Sin audífonos y con volumen alto.</p>
+        </div>
       </>}
       {!video && !res && avance === null && <>
         <div className="segmentos">
