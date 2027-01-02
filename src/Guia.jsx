@@ -10,6 +10,7 @@ import OyenteAcorde from './OyenteAcorde.jsx'
 import Conectar from './Conectar.jsx'
 import Hoja from './Hoja.jsx'
 import { useCable } from './useOrganeta.js'
+import { useTeclasOidas } from './useTeclasOidas.js'
 import { Icono } from './Figura.jsx'
 import { nombreFigura } from './figuras.js'
 import { transportar } from './transportar.js'
@@ -101,7 +102,8 @@ export default function Guia({ titulo, juegos, onBack, onEditar, pulsoInicial = 
   const soloNotas = pasos.every((p) => p.k.length <= 1)
   const elegir = (f) => { setAuto(false); setFuente(f || null) }
   // en pantalla se pintan en las dos octavas visibles
-  const externas = cable.sostenidas.map((x) => fuente ? x - 60 : (((x - 60) % 24) + 24) % 24)
+  const oidas = useTeclasOidas(fuente === 'micro')
+  const externas = [...cable.sostenidas, ...oidas].map((x) => fuente ? x - 60 : (((x - 60) % 24) + 24) % 24)
 
   const inicio = Math.floor(i / 8) * 8
   const visibles = Array.from({ length: 8 }, (_, n) => pasos[inicio + n])
